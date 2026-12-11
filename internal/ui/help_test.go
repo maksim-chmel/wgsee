@@ -138,3 +138,16 @@ func TestHelpMatchesTheKeys(t *testing.T) {
 		}
 	}
 }
+
+func TestHelpNeverSplitsAFlag(t *testing.T) {
+	for w := 20; w <= 120; w++ {
+		for _, l := range wrapWords("start it again with --manage (or -m) and --status --json please", w) {
+			if strings.HasSuffix(l, "-") || strings.HasPrefix(l, "manage") || strings.HasPrefix(l, "status") || strings.HasPrefix(l, "json") {
+				t.Fatalf("width %d split a flag: %q", w, l)
+			}
+			if lipglossWidth(l) > w && !strings.Contains(l, " ") == false {
+				t.Fatalf("width %d: %q is too wide", w, l)
+			}
+		}
+	}
+}

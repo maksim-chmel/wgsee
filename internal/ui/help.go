@@ -61,13 +61,31 @@ func (m Model) helpSections() []helpSection {
 	}
 }
 
+// wrapWords breaks s into lines of at most w cells, at spaces only: a flag such
+// as --manage must never be split at its hyphen.
+func wrapWords(s string, w int) []string {
+	var lines []string
+	line := ""
+	for _, word := range strings.Fields(s) {
+		switch {
+		case line == "":
+			line = word
+		case lipgloss.Width(line)+1+lipgloss.Width(word) <= w:
+			line += " " + word
+		default:
+			lines = append(lines, line)
+			line = word
+		}
+	}
+	return append(lines, line)
+}
+
 // helpLines lays the help out for the given inner width.
 func (m Model) helpLines(width int) []string {
 	const keyW = 16
 	var out []string
 	wrap := func(indent int, s string) []string {
-		w := max(width-indent, 10)
-		return strings.Split(lipgloss.NewStyle().Width(w).Render(s), "\n")
+		return wrapWords(s, max(width-indent, 10))
 	}
 	for i, sec := range m.helpSections() {
 		if i > 0 {
