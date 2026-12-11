@@ -30,32 +30,48 @@ const (
 // installed elsewhere is not found, and wgtui says "docker CLI not found".
 const trustedPath = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin"
 
-const usageText = `wgtui - watch and manage WireGuard from the terminal
+const usageText = `wgtui - a quick look at WireGuard, and careful peer management
 
 Usage:
   wgtui [flags] [interface]
 
 Examples:
-  wgtui           watch WireGuard on this machine (read-only)
-  wgtui -d        watch WireGuard in a Docker container (you pick from a list)
+  wgtui           look at WireGuard on this machine (read-only)
+  wgtui -d        look at WireGuard in a Docker container (you pick it from a list)
   wgtui -d -m     the same, and allow adding, disabling and deleting peers
+  wgtui --status  print one reading and exit (--json for scripts)
 
-Flags:
-  -d, --docker       use WireGuard in a Docker container
-  -m, --manage       allow changes; without it wgtui never modifies anything
-                     (-dm means -d -m)
-      --container    name of the Docker container, instead of picking from a list (needs -d)
+Where WireGuard runs:
+  -d, --docker       in a Docker container; wgtui shows a list to choose from
+      --container    the container's name, instead of the list (needs -d)
   -c DIR             config directory in the linuxserver/wireguard layout
-                     (found from the container's /config mount when you use -d)
+                     (with -d it is found from the container's /config mount)
+
+What wgtui does:
+  (nothing)          shows the dashboard and never changes anything
+  -m, --manage       allows adding, disabling, enabling and deleting peers
+                     (-dm means -d -m); there is no way to switch it on later
+      --status       prints the state once and exits, without the dashboard
+      --json         the same as JSON for scripts (implies --status)
+
+Other:
+  -h, --help         show this help
       --version      print the version and exit
 
-Flags go before the interface name: wgtui -m wg0
+In the dashboard, press ? for the keys and what the panels mean.
+
+Notes:
+  Flags go before the interface name: wgtui -m wg0
+  With several interfaces the dashboard asks which one; a script must name it.
+  Exit status: 0 success, 1 error, 2 wrong command line.
+  Documentation: https://github.com/maksim-chmel/wgtui#readme
 `
 
 // options are the settings given on the command line.
 type options struct {
 	cfgDir, container, dev string
 	docker, manage         bool
+	status, json           bool
 	version                bool
 }
 
@@ -68,6 +84,8 @@ func newFlagSet(o *options) *flag.FlagSet {
 	fs.BoolVar(&o.docker, "d", false, "") // short name of --docker
 	fs.BoolVar(&o.manage, "manage", false, "")
 	fs.BoolVar(&o.manage, "m", false, "") // short name of --manage
+	fs.BoolVar(&o.status, "status", false, "")
+	fs.BoolVar(&o.json, "json", false, "")
 	fs.BoolVar(&o.version, "version", false, "")
 	return fs
 }
@@ -82,7 +100,10 @@ func parseArgs(args []string) (options, error) {
 	if err := fs.Parse(args); err != nil {
 		return o, err
 	}
+	o.status = o.status || o.json
 	switch {
+	case o.status && o.manage:
+		return o, errors.New("--status and --json only read; they cannot be combined with --manage")
 	case fs.NArg() > 1:
 		return o, fmt.Errorf("unexpected argument %q: flags go before the interface name, e.g. wgtui -m wg0", fs.Arg(1))
 	case o.container != "" && !o.docker:
@@ -169,6 +190,11 @@ func main() {
 		if o.manage {
 			args = append(args, "--manage")
 		}
+		if o.json {
+			args = append(args, "--json")
+		} else if o.status {
+			args = append(args, "--status")
+		}
 		if o.dev != "" {
 			args = append(args, o.dev)
 		}
@@ -182,7 +208,7 @@ func main() {
 	if os.Getenv(envInner) == "1" {
 		source = os.Getenv(envSource)
 	}
-	run(o.dev, dir, source, o.manage)
+	run(o, dir, source)
 }
 
 // chooseContainer returns the container named with --container, or lets the
@@ -221,24 +247,60 @@ func noDeviceHint(err error, source string) error {
 	return fmt.Errorf("no WireGuard interface found in %s.\nIs it the right container? Run wgtui -d to pick another one", source)
 }
 
-func run(dev, dir, source string, manage bool) {
+func run(o options, dir, source string) {
 	client, err := wg.New()
 	if err != nil {
 		fatal(err)
 	}
 	defer client.Close()
+	dev := o.dev
 	if dev == "" {
-		if dev, err = client.DefaultDevice(); err != nil {
-			fatal(noDeviceHint(err, source))
+		if dev, err = chooseDevice(client, source, o.status); err != nil {
+			fatal(err)
 		}
 	}
-	model := ui.New(client, dev, dir, source, manage)
-	if _, name, ok := strings.Cut(source, ": "); ok && manage && netns.ServerMode(name) {
+	if o.status {
+		if err := ui.Status(client, dev, dir, source, o.json, os.Stdout); err != nil {
+			fatal(err)
+		}
+		return
+	}
+	model := ui.New(client, dev, dir, source, o.manage)
+	if _, name, ok := strings.Cut(source, ": "); ok && o.manage && netns.ServerMode(name) {
 		model.Warning = "PEERS is set: the container may overwrite changes made here"
 	}
 	if _, err := tea.NewProgram(model, tea.WithAltScreen()).Run(); err != nil {
 		fatal(err)
 	}
+}
+
+// chooseDevice finds the interface to show. With several, the dashboard asks;
+// a script (--status) must name one, because nobody is there to answer.
+func chooseDevice(c *wg.Client, source string, script bool) (string, error) {
+	names, err := c.Devices()
+	if err != nil {
+		return "", err
+	}
+	switch {
+	case len(names) == 0:
+		return "", noDeviceHint(wg.ErrNoDevice, source)
+	case len(names) == 1:
+		return names[0], nil
+	case script:
+		return "", fmt.Errorf("multiple WireGuard interfaces found (%s); specify one on the command line", strings.Join(names, ", "))
+	}
+	choices := make([]ui.Choice, len(names))
+	for i, n := range names {
+		choices[i] = ui.Choice{Title: n}
+	}
+	i, err := ui.Pick("Select WireGuard interface", choices)
+	switch {
+	case errors.Is(err, ui.ErrCancelled):
+		return "", errors.New("no interface chosen")
+	case err != nil:
+		return "", fmt.Errorf("multiple WireGuard interfaces found (%s); specify one on the command line", strings.Join(names, ", "))
+	}
+	return names[i], nil
 }
 
 func fatal(err error) {

@@ -2,8 +2,8 @@ package ui
 
 import (
 	"fmt"
-	"sort"
 	"strings"
+	"time"
 
 	"github.com/charmbracelet/lipgloss"
 )
@@ -27,7 +27,9 @@ func (m Model) View() string {
 		return lipgloss.NewStyle().Width(max(m.width, 1)).Render(text)
 	}
 	var body string
-	if m.mode == modeList {
+	if m.helping {
+		body = m.helpView(m.width, m.bodyHeight())
+	} else if m.mode == modeList {
 		body = m.panels()
 	} else {
 		body = lipgloss.Place(m.width, m.bodyHeight(), lipgloss.Center, lipgloss.Center, m.dialogView())
@@ -58,33 +60,43 @@ func (m Model) bodyHeight() int {
 	return max(m.height-len(m.banners())-lipgloss.Height(m.footerView()), 3)
 }
 
-// layout returns the width of the left column and the heights of the three
-// panels. A server height of 0 means the panel does not fit.
-func (m Model) layout() (left, server, list, details int) {
+// layout returns the width of the left column and the heights of the panels:
+// the server, the list, the details, and the server details below the list. A
+// height of 0 means the panel does not fit.
+func (m Model) layout() (left, server, list, details, below int) {
 	h := m.bodyHeight()
 	if m.width >= wideFrom {
 		left = min(max(m.width*2/5, 34), 46)
-		return left, serverHeight, h - serverHeight, h
+		list = h - serverHeight
+		// short lists leave room under them for the facts about the server
+		if spare := list - max(len(m.rows)+2, 6); spare >= 4 {
+			below = min(spare, len(m.serverDetailLines(left-2))+2)
+			list -= below
+		}
+		return left, serverHeight, list, h, below
 	}
 	if h >= 24 {
 		server = serverHeight
 	}
 	details = min((h-server)/2, 10)
-	return m.width, server, h - server - details, details
+	return m.width, server, h - server - details, details, 0
 }
 
 func (m Model) visibleRows() int {
-	_, _, list, _ := m.layout()
+	_, _, list, _, _ := m.layout()
 	return max(list-2, 1)
 }
 
 func (m Model) panels() string {
-	left, server, list, details := m.layout()
+	left, server, list, details, below := m.layout()
 	column := []string{}
 	if server > 0 {
 		column = append(column, panel(m.serverTitle(), m.serverLines(left-2), left, server, colBorder))
 	}
 	column = append(column, panel(m.listTitle(), m.listLines(left-2), left, list, colAccent))
+	if below > 0 {
+		column = append(column, panel("Server details", m.serverDetailLines(left-2), left, below, colBorder))
+	}
 
 	title, rightW := "Details", m.width
 	if m.width >= wideFrom {
@@ -108,59 +120,60 @@ func (m Model) panels() string {
 
 // Panels that only appear when the window has room for them.
 const (
-	minExtra  = 6 // smallest height of a panel worth drawing
+	minExtra  = 6 // smallest height of a panel that is cut to fit
 	topPeers  = 5 // most peers in the traffic ranking
 	minDetail = 8 // details keep at least this height, whatever is selected
+	maxNotice = 6 // most lines of "needs attention"
 )
 
+// extraPanel is a panel below the details that takes the height it needs, or
+// the height that is left, in the order of importance.
+type extraPanel struct {
+	title string
+	lines []string
+}
+
 // rightColumn is the details panel and, below it, whatever the free height
-// allows: a ranking of the busiest peers and the recent events. In a small
-// window the details simply take the whole column, as before.
+// allows: what needs attention, who has had the most traffic, and the events
+// seen so far. In a small window the details take the whole column.
 func (m Model) rightColumn(title string, lines []string, width, height int) string {
 	own := min(max(len(lines)+2, minDetail), height)
 	free := height - own
-	if free < minExtra {
+	extras := []extraPanel{
+		{"Needs attention", m.attentionLines(width-2, maxNotice)},
+		{"Most traffic", m.trafficLines(width-2, topPeers)},
+	}
+	if n := len(m.stats.events); n > 0 {
+		extras = append(extras, extraPanel{"Events · since wgtui started", m.eventLines(width-2, min(n, 8))})
+	}
+	var parts []string
+	var heights []int
+	var shown []extraPanel
+	for _, e := range extras {
+		want := len(e.lines) + 2
+		switch {
+		case free >= want:
+		case free >= minExtra:
+			want = free
+		default:
+			want = 0
+		}
+		if want == 0 {
+			break
+		}
+		shown, heights, free = append(shown, e), append(heights, want), free-want
+	}
+	if len(shown) == 0 {
 		return panel(title, lines, width, height, colBorder)
 	}
-	parts := []string{panel(title, lines, width, own, colBorder)}
-	events := free
-	if free >= 2*minExtra+1 {
-		top := min(max(len(m.all), 1), topPeers) + 2
-		top = min(top, free-minExtra) // the events keep their minimum
-		parts = append(parts, panel("Busiest now", m.topLines(width-2, top-2), width, top, colBorder))
-		events = free - top
+	if free > 0 { // no ragged bottom edge: the last panel takes what is left
+		heights[len(heights)-1] += free
 	}
-	parts = append(parts, panel("Events · since wgtui started", m.eventLines(width-2, events-2), width, events, colBorder))
+	parts = append(parts, panel(title, lines, width, own, colBorder))
+	for i, e := range shown {
+		parts = append(parts, panel(e.title, e.lines, width, heights[i], colBorder))
+	}
 	return strings.Join(parts, "\n")
-}
-
-// topLines ranks the peers that are moving data right now, with a bar each.
-func (m Model) topLines(width, n int) []string {
-	type entry struct {
-		name string
-		rate float64
-	}
-	var list []entry
-	top := 0.0
-	for _, r := range m.all {
-		t := m.stats.peers[r.peer.PublicKey]
-		if v := t.rxRate + t.txRate; v >= 1 && !r.peer.Disabled {
-			list = append(list, entry{r.display(), v})
-			top = max(top, v)
-		}
-	}
-	if len(list) == 0 {
-		return []string{styleDim.Render(" all quiet: no peer is moving data")}
-	}
-	sort.SliceStable(list, func(i, j int) bool { return list[i].rate > list[j].rate })
-	nameW := min(16, max(width/3, 6))
-	barW := max(width-nameW-rateColumn-4, 0)
-	var out []string
-	for _, e := range list[:min(len(list), max(n, 0))] {
-		bar := strings.Repeat("█", max(int(e.rate/top*float64(barW)+0.5), 1))
-		out = append(out, " "+pad(e.name, nameW, false)+" "+styleAccent.Render(pad(bar, barW, false))+" "+pad(humanRate(e.rate), rateColumn-1, true))
-	}
-	return out
 }
 
 // eventLines lists what changed while wgtui was watching, newest first.
@@ -357,7 +370,12 @@ func (m Model) listLines(width int) []string {
 func (m Model) detailLines(r row, width int) []string {
 	p := r.peer
 	_, st := mark(r)
-	state := map[status]string{statOnline: "Online", statStale: "Idle", statNever: "Never connected"}[r.stat]
+	mins := int(onlineWindow / time.Minute)
+	state := map[status]string{
+		statOnline: fmt.Sprintf("Online · handshake < %d min", mins),
+		statStale:  fmt.Sprintf("Idle · handshake > %d min", mins),
+		statNever:  "Never connected",
+	}[r.stat]
 	if p.Disabled {
 		state = "Disabled"
 	}

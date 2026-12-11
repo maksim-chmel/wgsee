@@ -22,6 +22,7 @@ import (
 const (
 	refreshEvery = 2 * time.Second
 	onlineWindow = 3 * time.Minute
+	firstSample  = 600 * time.Millisecond
 )
 
 type status int
@@ -47,12 +48,20 @@ func (r row) display() string {
 
 type tickMsg time.Time
 
+// quickMsg asks for one extra snapshot shortly after the start.
+type quickMsg struct{}
+
 type snapMsg struct {
 	snap  wg.Snapshot
 	names map[string]string
 	err   error
 	cfg   error // the server config exists but cannot be read
 	mtu   int   // 0 if unknown
+
+	cfgPeers []conf.Peer // the peers of the server config, when it could be read
+	cfgKnown bool
+	pool     peers.Pool
+	hasPool  bool
 }
 
 // Model is the Bubble Tea model.
@@ -72,6 +81,11 @@ type Model struct {
 	filter string // search text; empty shows everything
 	err    error
 	cfgErr error
+	// what the server config says, for comparing with the live interface
+	cfgPeers []conf.Peer
+	cfgKnown bool
+	pool     peers.Pool
+	hasPool  bool
 	// Warning is a standing notice about the environment, shown in the header.
 	Warning string
 
@@ -79,6 +93,8 @@ type Model struct {
 	mode        inputMode
 	input, note string
 	searching   bool // keys go to the search box
+	helping     bool // the help screen is open
+	helpTop     int  // first visible line of the help
 
 	cursor       int
 	offset       int
@@ -130,7 +146,12 @@ func (m Model) fetch() tea.Cmd {
 		}
 		cfg, cfgErr := store.Load()
 		s.Peers = mergeConfig(s.Peers, cfg)
-		return snapMsg{snap: s, err: err, cfg: cfgErr, mtu: mtu, names: names.Merge(names.Load(dir), names.FromConf(cfg))}
+		msg := snapMsg{snap: s, err: err, cfg: cfgErr, mtu: mtu, names: names.Merge(names.Load(dir), names.FromConf(cfg)),
+			cfgPeers: cfg, cfgKnown: store.Conf != "" && cfgErr == nil}
+		if store.Conf != "" {
+			msg.pool, msg.hasPool = store.Pool()
+		}
+		return msg
 	}
 }
 
@@ -166,7 +187,8 @@ func mergeConfig(live []wg.Peer, cfg []conf.Peer) []wg.Peer {
 
 // Init implements tea.Model.
 func (m Model) Init() tea.Cmd {
-	return tea.Batch(m.fetch(), tick())
+	// the second sample comes early, so that speeds are not zero for two seconds
+	return tea.Batch(m.fetch(), tick(), tea.Tick(firstSample, func(time.Time) tea.Msg { return quickMsg{} }))
 }
 
 // Update implements tea.Model.
@@ -179,17 +201,15 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tickMsg:
 		return m, tea.Batch(m.fetch(), tick())
 
+	case quickMsg:
+		return m, m.fetch()
+
 	case snapMsg:
 		if msg.err != nil {
 			m.err = msg.err
 			return m, nil
 		}
-		m.err, m.cfgErr = nil, msg.cfg
-		m.names = msg.names
-		m.snap = msg.snap
-		m.mtu = msg.mtu
-		m.stats = m.stats.observe(msg.snap)
-		m.rebuild()
+		m.applySnapshot(msg)
 		if m.targetStale() {
 			name := m.target.display()
 			m = m.closeDialog()
@@ -207,6 +227,13 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		if m.searching {
 			return m.searchKey(msg)
+		}
+		if m.helping {
+			return m.helpKey(msg)
+		}
+		if m.mode == modeList && (msg.String() == "?" || msg.String() == "h") {
+			m.helping, m.helpTop = true, 0
+			return m, nil
 		}
 		if !isError(m.note) { // errors stay until esc or the next action
 			m.note = ""
@@ -256,6 +283,17 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	}
 	return m, nil
+}
+
+// applySnapshot takes in what fetch found.
+func (m *Model) applySnapshot(msg snapMsg) {
+	m.err, m.cfgErr = nil, msg.cfg
+	m.names = msg.names
+	m.snap = msg.snap
+	m.mtu = msg.mtu
+	m.cfgPeers, m.cfgKnown, m.pool, m.hasPool = msg.cfgPeers, msg.cfgKnown, msg.pool, msg.hasPool
+	m.stats = m.stats.observe(msg.snap)
+	m.rebuild()
 }
 
 // rebuild recreates the ordered row list and the visible part of it, and

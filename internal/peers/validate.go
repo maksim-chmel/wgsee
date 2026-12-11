@@ -118,3 +118,40 @@ func enableConflict(f *conf.File, p conf.Peer) error {
 	}
 	return nil
 }
+
+// Pool describes the client address range of the server config.
+type Pool struct {
+	Subnet     netip.Prefix
+	Used, Size int        // addresses taken (server and peers) of those that can be handed out
+	Next       netip.Addr // first free address; invalid if there is none
+}
+
+// Pool reads the address range and how much of it is in use. It reads the
+// server config only.
+func (s Store) Pool() (Pool, bool) {
+	f, err := conf.Load(s.Conf)
+	if err != nil {
+		return Pool{}, false
+	}
+	subnet, ok := s.Subnet()
+	if !ok || subnet.Bits() > 30 || subnet.Bits() < 8 {
+		return Pool{}, false
+	}
+	p := Pool{Subnet: subnet, Size: 1<<(32-subnet.Bits()) - 2}
+	for _, a := range f.InterfaceAddrs() {
+		if a.Addr().Is4() && subnet.Contains(a.Addr()) {
+			p.Used++
+		}
+	}
+	for _, peer := range f.Peers() {
+		for _, raw := range peer.AllowedIPs {
+			if x, err := conf.ParsePrefix(raw); err == nil && x.Addr().Is4() && x.Bits() == 32 && subnet.Contains(x.Addr()) {
+				p.Used++
+			}
+		}
+	}
+	if ip, err := nextIP(f); err == nil {
+		p.Next = ip
+	}
+	return p, true
+}

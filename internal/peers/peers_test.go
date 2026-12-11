@@ -1093,3 +1093,31 @@ func TestDisablingPeerKeepsRouteSharedByAnotherEnabledPeer(t *testing.T) {
 		t.Fatalf("shared route should not be removed: %+v", e.kernel.routes)
 	}
 }
+
+func TestPool(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "wg0.conf")
+	write := func(src string) Store {
+		if err := os.WriteFile(path, []byte(src), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return Store{Conf: path}
+	}
+	s := write("[Interface]\nAddress = 10.13.13.1\n\n[Peer]\nPublicKey = A=\nAllowedIPs = 10.13.13.2/32\n\n#off# [Peer]\n#off# PublicKey = B=\n#off# AllowedIPs = 10.13.13.3/32\n")
+	p, ok := s.Pool()
+	if !ok || p.Subnet.String() != "10.13.13.0/24" || p.Size != 254 || p.Used != 3 || p.Next.String() != "10.13.13.4" {
+		t.Fatalf("%+v %v", p, ok)
+	}
+	if _, ok := write("[Interface]\nListenPort = 1\n").Pool(); ok {
+		t.Error("a config without an address has no pool")
+	}
+	if _, ok := write("[Interface]\nAddress = 10.0.0.1/31\n").Pool(); ok {
+		t.Error("a /31 has no room for clients")
+	}
+	if p, ok := write("[Interface]\nAddress = 10.0.0.1/30\n[Peer]\nPublicKey = A=\nAllowedIPs = 10.0.0.2/32\n").Pool(); !ok || p.Next.IsValid() || p.Used != 2 || p.Size != 2 {
+		t.Errorf("full pool: %+v", p)
+	}
+	if _, ok := (Store{Conf: filepath.Join(dir, "none.conf")}).Pool(); ok {
+		t.Error("a missing config has no pool")
+	}
+}
