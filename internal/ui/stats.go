@@ -4,7 +4,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/maksim-chmel/wgtui/internal/wg"
+	"github.com/maksim-chmel/wgsee/internal/wg"
 )
 
 const (
@@ -13,18 +13,18 @@ const (
 	minSample  = time.Second / 2 // samples closer together than this are ignored
 )
 
-// track is what wgtui has seen of one peer since it started. Nothing is
+// track is what wgsee has seen of one peer since it started. Nothing is
 // written to disk: a restart starts from zero.
 type track struct {
 	rx, tx           int64 // counters at the last sample
 	at               time.Time
 	rxRate, txRate   float64 // bytes per second between the last two samples
 	rxHist, txHist   []float64
-	firstRX, firstTX int64     // counters when wgtui first saw the peer
-	active           time.Time // when the counters last moved while wgtui was watching
+	firstRX, firstTX int64     // counters when wgsee first saw the peer
+	active           time.Time // when the counters last moved while wgsee was watching
 	online           bool      // had a handshake within onlineWindow at the last sample
 	endpoint         string
-	roams            int    // how often the endpoint changed while wgtui was watching
+	roams            int    // how often the endpoint changed while wgsee was watching
 	prevEndpoint     string // the endpoint before the last change
 }
 
@@ -36,7 +36,7 @@ const (
 	evRoamed
 )
 
-// event is something that changed while wgtui was watching.
+// event is something that changed while wgsee was watching.
 type event struct {
 	at       time.Time
 	key      string

@@ -38,7 +38,7 @@ func (m Model) helpSections() []helpSection {
 			{"c", "show the client's QR code (needs qrencode)"},
 		}}
 	} else {
-		manage = helpSection{title: "Read-only", note: "wgtui is reading only: it writes nothing. To add, disable or delete peers, quit and start it again with --manage (or -m). It cannot be switched on from inside."}
+		manage = helpSection{title: "Read-only", note: "wgsee is reading only: it writes nothing. To add, disable or delete peers, quit and start it again with --manage (or -m). It cannot be switched on from inside."}
 	}
 	return []helpSection{
 		{title: "Keys", entries: keys},
@@ -55,9 +55,9 @@ func (m Model) helpSections() []helpSection {
 			{"Details", "the selected peer: endpoint, allowed IPs, handshake, traffic"},
 			{"Needs attention", "peers never connected or silent for 7 days, config and interface that disagree"},
 			{"Most traffic", "peers ranked by everything they have transferred"},
-			{"Events", "connections, idle peers and endpoint changes since wgtui started"},
+			{"Events", "connections, idle peers and endpoint changes since wgsee started"},
 		}},
-		{title: "Good to know", note: "Speeds, graphs and events are computed while wgtui runs and are not saved; they start from zero each time. The data refreshes every 2 seconds. For one reading without the dashboard, run wgtui --status (or --json) in a script."},
+		{title: "Good to know", note: "Speeds, graphs and events are computed while wgsee runs and are not saved; they start from zero each time. The data refreshes every 2 seconds. For one reading without the dashboard, run wgsee --status (or --json) in a script."},
 	}
 }
 

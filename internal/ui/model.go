@@ -13,10 +13,10 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/maksim-chmel/wgtui/internal/conf"
-	"github.com/maksim-chmel/wgtui/internal/names"
-	"github.com/maksim-chmel/wgtui/internal/peers"
-	"github.com/maksim-chmel/wgtui/internal/wg"
+	"github.com/maksim-chmel/wgsee/internal/conf"
+	"github.com/maksim-chmel/wgsee/internal/names"
+	"github.com/maksim-chmel/wgsee/internal/peers"
+	"github.com/maksim-chmel/wgsee/internal/wg"
 )
 
 const (
@@ -106,7 +106,7 @@ type Model struct {
 	formErr      string     // mistake in the open dialog
 	target       row        // the peer a confirmation is about
 	confirmWord  string     // must be typed to confirm; empty for y/n
-	sshFrom      netip.Addr // client of the SSH session wgtui runs in
+	sshFrom      netip.Addr // client of the SSH session wgsee runs in
 
 	width, height int
 	ready         bool

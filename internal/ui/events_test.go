@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/maksim-chmel/wgtui/internal/wg"
+	"github.com/maksim-chmel/wgsee/internal/wg"
 )
 
 func peerSnap(at time.Time, handshakeAgo time.Duration, endpoint string) wg.Snapshot {

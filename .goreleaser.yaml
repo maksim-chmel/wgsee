@@ -1,5 +1,5 @@
 version: 2
-project_name: wgtui
+project_name: wgsee
 
 builds:
   - env:
@@ -14,12 +14,12 @@ archives:
     name_template: "{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}"
 
 nfpms:
-  - id: wgtui
-    package_name: wgtui
+  - id: wgsee
+    package_name: wgsee
     formats: [deb]
     file_name_template: "{{ .PackageName }}_{{ .Version }}_{{ .Arch }}"
     maintainer: maksim-chmel <maksim-chmel@users.noreply.github.com>
-    homepage: https://github.com/maksim-chmel/wgtui
+    homepage: https://github.com/maksim-chmel/wgsee
     description: Terminal UI for monitoring and managing WireGuard
     license: MIT
     section: net

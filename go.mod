@@ -1,4 +1,4 @@
-module github.com/maksim-chmel/wgtui
+module github.com/maksim-chmel/wgsee
 
 go 1.24.2
 

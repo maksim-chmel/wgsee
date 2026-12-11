@@ -24,8 +24,8 @@ jobs:
         run: |
           go test -c -tags integration -o /tmp/peers.test ./internal/peers
           sudo modprobe wireguard || { sudo apt-get install -y linux-modules-extra-$(uname -r) && sudo modprobe wireguard; }
-          sudo ip netns add wgtui-test
-          sudo ip netns exec wgtui-test /tmp/peers.test -test.run Integration -test.v
+          sudo ip netns add wgsee-test
+          sudo ip netns exec wgsee-test /tmp/peers.test -test.run Integration -test.v
       - name: builds for every release target
         run: |
           for t in linux/amd64 linux/arm64; do
@@ -59,8 +59,8 @@ jobs:
           args: release --snapshot --clean --skip=publish,sign
       - name: check the .deb
         run: |
-          deb=$(ls dist/wgtui_*_amd64.deb)
+          deb=$(ls dist/wgsee_*_amd64.deb)
           dpkg-deb --info "$deb"
           dpkg-deb -f "$deb" Recommends | grep -qx qrencode
-          dpkg-deb -c "$deb" | grep -q ' ./usr/bin/wgtui$'
-          ls dist/wgtui_linux_amd64.tar.gz
+          dpkg-deb -c "$deb" | grep -q ' ./usr/bin/wgsee$'
+          ls dist/wgsee_linux_amd64.tar.gz

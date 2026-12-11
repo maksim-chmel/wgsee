@@ -12,7 +12,7 @@ import (
 
 	"golang.zx2c4.com/wireguard/wgctrl/wgtypes"
 
-	"github.com/maksim-chmel/wgtui/internal/conf"
+	"github.com/maksim-chmel/wgsee/internal/conf"
 )
 
 // ---- fixtures ----------------------------------------------------------

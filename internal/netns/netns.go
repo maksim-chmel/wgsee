@@ -1,6 +1,6 @@
 //go:build linux
 
-// Package netns helps wgtui find WireGuard interfaces that live in the
+// Package netns helps wgsee find WireGuard interfaces that live in the
 // network namespace of a container, and re-run itself inside that namespace.
 package netns
 
@@ -100,7 +100,7 @@ func ConfigMount(name string) string {
 
 // ServerMode reports whether a linuxserver/wireguard container generates its
 // configs from PEERS. It then rewrites wg0.conf when its variables change,
-// which discards changes made by hand or by wgtui.
+// which discards changes made by hand or by wgsee.
 func ServerMode(name string) bool {
 	cli, err := dockerCLI()
 	if err != nil {
@@ -133,12 +133,12 @@ func Enter(pid int, source string, args []string) error {
 	argv := append([]string{"nsenter", "-t", strconv.Itoa(pid), "-n", "--", self}, args...)
 	env := make([]string, 0, len(os.Environ())+2)
 	for _, item := range os.Environ() {
-		if strings.HasPrefix(item, "WGTUI_INNER=") || strings.HasPrefix(item, "WGTUI_SRC=") {
+		if strings.HasPrefix(item, "WGSEE_INNER=") || strings.HasPrefix(item, "WGSEE_SRC=") {
 			continue
 		}
 		env = append(env, item)
 	}
-	env = append(env, "WGTUI_INNER=1", "WGTUI_SRC="+source)
+	env = append(env, "WGSEE_INNER=1", "WGSEE_SRC="+source)
 	return syscall.Exec(nsenter, argv, env)
 }
 
@@ -147,7 +147,7 @@ func Enter(pid int, source string, args []string) error {
 func Sudo() error {
 	sudo, err := exec.LookPath("sudo")
 	if err != nil {
-		return errors.New("root privileges are required: run wgtui as root")
+		return errors.New("root privileges are required: run wgsee as root")
 	}
 	self, err := os.Executable()
 	if err != nil {

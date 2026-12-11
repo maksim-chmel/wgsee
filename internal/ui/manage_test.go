@@ -13,8 +13,8 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"golang.zx2c4.com/wireguard/wgctrl/wgtypes"
 
-	"github.com/maksim-chmel/wgtui/internal/conf"
-	"github.com/maksim-chmel/wgtui/internal/wg"
+	"github.com/maksim-chmel/wgsee/internal/conf"
+	"github.com/maksim-chmel/wgsee/internal/wg"
 )
 
 type fakeKernel struct {
