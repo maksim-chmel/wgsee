@@ -1,6 +1,7 @@
 //go:build linux
 
-// wgsee is a Linux-only terminal UI for monitoring and managing WireGuard.
+// wgsee is a Linux-only terminal UI: see your WireGuard server at a glance.
+// It changes nothing unless it is started with --manage.
 package main
 
 import (
@@ -30,7 +31,7 @@ const (
 // installed elsewhere is not found, and wgsee says "docker CLI not found".
 const trustedPath = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin"
 
-const usageText = `wgsee - a quick look at WireGuard, and careful peer management
+const usageText = `wgsee - see your WireGuard server at a glance. Nothing changes unless you say so.
 
 Usage:
   wgsee [flags] [interface]
