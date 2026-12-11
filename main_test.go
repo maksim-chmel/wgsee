@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/maksim-chmel/wgtui/internal/wg"
+	"github.com/maksim-chmel/wgsee/internal/wg"
 )
 
 func TestParseArgs(t *testing.T) {
@@ -115,11 +115,11 @@ func TestHelpMentionsEveryFlag(t *testing.T) {
 func TestHelpExamplesWork(t *testing.T) {
 	n := 0
 	for _, line := range strings.Split(usageText, "\n") {
-		if !strings.HasPrefix(line, "  wgtui ") {
+		if !strings.HasPrefix(line, "  wgsee ") {
 			continue
 		}
 		line = strings.TrimSpace(line)
-		if !strings.HasPrefix(line, "wgtui ") || strings.Contains(line, "[") {
+		if !strings.HasPrefix(line, "wgsee ") || strings.Contains(line, "[") {
 			continue
 		}
 		cmd, _, _ := strings.Cut(line, "  ") // the rest is the description
@@ -135,7 +135,7 @@ func TestHelpExamplesWork(t *testing.T) {
 
 func TestNoDeviceHint(t *testing.T) {
 	host := noDeviceHint(wg.ErrNoDevice, "")
-	if host == nil || !strings.Contains(host.Error(), "wgtui -d") || !strings.Contains(host.Error(), "this machine") {
+	if host == nil || !strings.Contains(host.Error(), "wgsee -d") || !strings.Contains(host.Error(), "this machine") {
 		t.Errorf("host: %v", host)
 	}
 	box := noDeviceHint(fmt.Errorf("x: %w", wg.ErrNoDevice), "docker: wireguard")

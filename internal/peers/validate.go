@@ -9,7 +9,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/maksim-chmel/wgtui/internal/conf"
+	"github.com/maksim-chmel/wgsee/internal/conf"
 )
 
 // The checks in this file let the UI report a mistake at the moment it is made,

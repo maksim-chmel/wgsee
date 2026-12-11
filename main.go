@@ -1,6 +1,6 @@
 //go:build linux
 
-// wgtui is a Linux-only terminal UI for monitoring and managing WireGuard.
+// wgsee is a Linux-only terminal UI for monitoring and managing WireGuard.
 package main
 
 import (
@@ -14,40 +14,40 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/maksim-chmel/wgtui/internal/netns"
-	"github.com/maksim-chmel/wgtui/internal/ui"
-	"github.com/maksim-chmel/wgtui/internal/wg"
+	"github.com/maksim-chmel/wgsee/internal/netns"
+	"github.com/maksim-chmel/wgsee/internal/ui"
+	"github.com/maksim-chmel/wgsee/internal/wg"
 )
 
 var version = "dev"
 
 const (
-	envInner  = "WGTUI_INNER"
-	envSource = "WGTUI_SRC"
+	envInner  = "WGSEE_INNER"
+	envSource = "WGSEE_SRC"
 )
 
-// trustedPath is where root looks for the programs wgtui runs. A Docker that is
-// installed elsewhere is not found, and wgtui says "docker CLI not found".
+// trustedPath is where root looks for the programs wgsee runs. A Docker that is
+// installed elsewhere is not found, and wgsee says "docker CLI not found".
 const trustedPath = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin"
 
-const usageText = `wgtui - a quick look at WireGuard, and careful peer management
+const usageText = `wgsee - a quick look at WireGuard, and careful peer management
 
 Usage:
-  wgtui [flags] [interface]
+  wgsee [flags] [interface]
 
 Examples:
-  wgtui           look at WireGuard on this machine (read-only)
-  wgtui -d        look at WireGuard in a Docker container (you pick it from a list)
-  wgtui -d -m     the same, and allow adding, disabling and deleting peers
-  wgtui --status  print one reading and exit (--json for scripts)
+  wgsee           look at WireGuard on this machine (read-only)
+  wgsee -d        look at WireGuard in a Docker container (you pick it from a list)
+  wgsee -d -m     the same, and allow adding, disabling and deleting peers
+  wgsee --status  print one reading and exit (--json for scripts)
 
 Where WireGuard runs:
-  -d, --docker       in a Docker container; wgtui shows a list to choose from
+  -d, --docker       in a Docker container; wgsee shows a list to choose from
       --container    the container's name, instead of the list (needs -d)
   -c DIR             config directory in the linuxserver/wireguard layout
                      (with -d it is found from the container's /config mount)
 
-What wgtui does:
+What wgsee does:
   (nothing)          shows the dashboard and never changes anything
   -m, --manage       allows adding, disabling, enabling and deleting peers
                      (-dm means -d -m); there is no way to switch it on later
@@ -61,10 +61,10 @@ Other:
 In the dashboard, press ? for the keys and what the panels mean.
 
 Notes:
-  Flags go before the interface name: wgtui -m wg0
+  Flags go before the interface name: wgsee -m wg0
   With several interfaces the dashboard asks which one; a script must name it.
   Exit status: 0 success, 1 error, 2 wrong command line.
-  Documentation: https://github.com/maksim-chmel/wgtui#readme
+  Documentation: https://github.com/maksim-chmel/wgsee#readme
 `
 
 // options are the settings given on the command line.
@@ -76,7 +76,7 @@ type options struct {
 }
 
 func newFlagSet(o *options) *flag.FlagSet {
-	fs := flag.NewFlagSet("wgtui", flag.ContinueOnError)
+	fs := flag.NewFlagSet("wgsee", flag.ContinueOnError)
 	fs.SetOutput(io.Discard) // main reports errors itself
 	fs.StringVar(&o.cfgDir, "c", "", "")
 	fs.StringVar(&o.container, "container", "", "")
@@ -91,7 +91,7 @@ func newFlagSet(o *options) *flag.FlagSet {
 }
 
 // parseArgs reads the command line. A flag after the interface name would be
-// ignored by the flag package, and "wgtui wg0 --manage" would quietly start in
+// ignored by the flag package, and "wgsee wg0 --manage" would quietly start in
 // read-only mode, so anything left over is an error.
 func parseArgs(args []string) (options, error) {
 	args = splitShort(args)
@@ -105,7 +105,7 @@ func parseArgs(args []string) (options, error) {
 	case o.status && o.manage:
 		return o, errors.New("--status and --json only read; they cannot be combined with --manage")
 	case fs.NArg() > 1:
-		return o, fmt.Errorf("unexpected argument %q: flags go before the interface name, e.g. wgtui -m wg0", fs.Arg(1))
+		return o, fmt.Errorf("unexpected argument %q: flags go before the interface name, e.g. wgsee -m wg0", fs.Arg(1))
 	case o.container != "" && !o.docker:
 		return o, errors.New("--container requires --docker")
 	}
@@ -151,21 +151,21 @@ func main() {
 		fmt.Print(usageText)
 		return
 	case err != nil:
-		fmt.Fprintf(os.Stderr, "wgtui: %v\nTry: wgtui --help\n", err)
+		fmt.Fprintf(os.Stderr, "wgsee: %v\nTry: wgsee --help\n", err)
 		os.Exit(2)
 	}
 
 	if o.version {
-		fmt.Println("wgtui", version)
+		fmt.Println("wgsee", version)
 		return
 	}
 	if runtime.GOOS != "linux" {
-		fatal(errors.New("wgtui supports Linux only"))
+		fatal(errors.New("wgsee supports Linux only"))
 	}
 	if os.Geteuid() != 0 {
 		fatal(netns.Sudo())
 	}
-	// From here on wgtui is root and starts docker, nsenter, ip and qrencode by
+	// From here on wgsee is root and starts docker, nsenter, ip and qrencode by
 	// name. Look for them only where the system keeps them, never in a
 	// directory taken from the caller's environment.
 	os.Setenv("PATH", trustedPath)
@@ -242,9 +242,9 @@ func noDeviceHint(err error, source string) error {
 		return err
 	}
 	if source == "" {
-		return errors.New("no WireGuard interface found on this machine.\nIs WireGuard running in Docker? Try: wgtui -d")
+		return errors.New("no WireGuard interface found on this machine.\nIs WireGuard running in Docker? Try: wgsee -d")
 	}
-	return fmt.Errorf("no WireGuard interface found in %s.\nIs it the right container? Run wgtui -d to pick another one", source)
+	return fmt.Errorf("no WireGuard interface found in %s.\nIs it the right container? Run wgsee -d to pick another one", source)
 }
 
 func run(o options, dir, source string) {
@@ -307,6 +307,6 @@ func fatal(err error) {
 	if err == nil {
 		err = errors.New("unexpected exit")
 	}
-	fmt.Fprintln(os.Stderr, "wgtui:", err)
+	fmt.Fprintln(os.Stderr, "wgsee:", err)
 	os.Exit(1)
 }

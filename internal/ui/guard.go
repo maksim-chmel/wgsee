@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/maksim-chmel/wgtui/internal/wg"
+	"github.com/maksim-chmel/wgsee/internal/wg"
 )
 
 // sshClient returns the address of the SSH client this program is being run

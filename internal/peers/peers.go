@@ -23,7 +23,7 @@ import (
 	"golang.zx2c4.com/wireguard/wgctrl"
 	"golang.zx2c4.com/wireguard/wgctrl/wgtypes"
 
-	"github.com/maksim-chmel/wgtui/internal/conf"
+	"github.com/maksim-chmel/wgsee/internal/conf"
 )
 
 // Kernel applies changes to the running interface.
@@ -51,7 +51,7 @@ func (wgctrlKernel) Apply(dev string, p wgtypes.PeerConfig) error {
 
 func (wgctrlKernel) Route(dev string, p netip.Prefix, add bool) error {
 	// Never replace or delete a route owned by another interface. This avoids
-	// clobbering LAN/VPN routes that wgtui did not create.
+	// clobbering LAN/VPN routes that wgsee did not create.
 	out, err := exec.Command("ip", "route", "show", "exact", p.String()).CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("inspect route %s: %v: %s", p, err, strings.TrimSpace(string(out)))
@@ -218,7 +218,7 @@ func (s Store) change(key string, remove bool) error {
 	if remove {
 		clientDir = s.clientDir(key)
 		if clientDir != "" {
-			stagedDir = clientDir + ".wgtui-delete-pending"
+			stagedDir = clientDir + ".wgsee-delete-pending"
 			if _, err := os.Lstat(stagedDir); err == nil {
 				return fmt.Errorf("recovery directory already exists: %s", stagedDir)
 			} else if !errors.Is(err, os.ErrNotExist) {
@@ -433,7 +433,7 @@ func covered(prefixes []netip.Prefix, a netip.Addr) bool {
 }
 
 // own gives path the owner of the config dir, so that the container's user
-// can read it. Best effort: it only matters when wgtui runs as another user.
+// can read it. Best effort: it only matters when wgsee runs as another user.
 func (s Store) own(path string) {
 	st, err := os.Stat(s.Dir)
 	if err != nil {

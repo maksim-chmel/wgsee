@@ -7,7 +7,7 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/maksim-chmel/wgtui/internal/wg"
+	"github.com/maksim-chmel/wgsee/internal/wg"
 )
 
 func snapAt(at time.Time, rx, tx int64) wg.Snapshot {
@@ -169,12 +169,12 @@ func TestSpeedColumnOnlyWhereThereIsRoom(t *testing.T) {
 func TestLastTrafficIsHonestAboutWhatItKnows(t *testing.T) {
 	m := testModel(120, 30)
 	m.stats = stats{}.observe(m.snap) // a single sample: nothing has moved yet
-	if out := m.View(); !strings.Contains(out, "none since wgtui started") {
+	if out := m.View(); !strings.Contains(out, "none since wgsee started") {
 		t.Fatalf("expected an honest statement:\n%s", out)
 	}
 	m.stats = stats{}
 	if out := m.View(); strings.Contains(out, "none since") {
-		t.Fatal("a peer wgtui has no history for must not claim there was no traffic")
+		t.Fatal("a peer wgsee has no history for must not claim there was no traffic")
 	}
 }
 

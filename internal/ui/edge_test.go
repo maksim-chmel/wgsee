@@ -9,7 +9,7 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/maksim-chmel/wgtui/internal/wg"
+	"github.com/maksim-chmel/wgsee/internal/wg"
 )
 
 func fits(t *testing.T, what string, m Model) {
@@ -23,7 +23,7 @@ func fits(t *testing.T, what string, m Model) {
 // Every screen must fit every size the program accepts, with the awkward
 // content that real systems produce: long names, many peers, long errors.
 func TestEveryScreenFitsEverySize(t *testing.T) {
-	long := errors.New("restore: " + strings.Repeat("peer files are staged at /config/peer_x.wgtui-delete-pending ", 4))
+	long := errors.New("restore: " + strings.Repeat("peer files are staged at /config/peer_x.wgsee-delete-pending ", 4))
 	c := newManaged(t) // one real directory; the screens only read from it
 	for i := 0; i < 40; i++ {
 		c.m.snap.Peers = append(c.m.snap.Peers, wg.Peer{PublicKey: fmt.Sprintf("key%02d", i), Handshake: time.Now(), AllowedIPs: []string{"10.13.13.9/32"}})

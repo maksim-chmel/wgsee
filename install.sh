@@ -1,9 +1,9 @@
 #!/bin/sh
-# Installs the latest wgtui release for this machine.
-#   curl -fsSL https://raw.githubusercontent.com/maksim-chmel/wgtui/main/install.sh | sh
+# Installs the latest wgsee release for this machine.
+#   curl -fsSL https://raw.githubusercontent.com/maksim-chmel/wgsee/main/install.sh | sh
 set -eu
 
-REPO="${WGTUI_REPO:-maksim-chmel/wgtui}"
+REPO="${WGSEE_REPO:-maksim-chmel/wgsee}"
 BIN_DIR="${BIN_DIR:-/usr/local/bin}"
 
 # Everything is inside a function that is called on the last line: if the
@@ -11,7 +11,7 @@ BIN_DIR="${BIN_DIR:-/usr/local/bin}"
 main() {
   case "$(uname -s)" in
     Linux) os=linux ;;
-    *) echo "wgtui supports Linux only" >&2; exit 1 ;;
+    *) echo "wgsee supports Linux only" >&2; exit 1 ;;
   esac
   case "$(uname -m)" in
     x86_64|amd64)  arch=amd64 ;;
@@ -20,7 +20,7 @@ main() {
   esac
 
   base="https://github.com/${REPO}/releases/latest/download"
-  file="wgtui_${os}_${arch}.tar.gz"
+  file="wgsee_${os}_${arch}.tar.gz"
   tmp="$(mktemp -d)"
   trap 'rm -rf "$tmp"' EXIT
 
@@ -30,12 +30,12 @@ main() {
   sum="sha256sum"
   command -v sha256sum >/dev/null 2>&1 || sum="shasum -a 256"
   (cd "$tmp" && grep " $file\$" checksums.txt | $sum -c -) || { echo "checksum mismatch" >&2; exit 1; }
-  tar -xzf "$tmp/$file" -C "$tmp" wgtui
+  tar -xzf "$tmp/$file" -C "$tmp" wgsee
 
   if [ -w "$BIN_DIR" ]; then
-    install -m 755 "$tmp/wgtui" "$BIN_DIR/wgtui"
+    install -m 755 "$tmp/wgsee" "$BIN_DIR/wgsee"
   elif command -v sudo >/dev/null 2>&1; then
-    sudo install -m 755 "$tmp/wgtui" "$BIN_DIR/wgtui"
+    sudo install -m 755 "$tmp/wgsee" "$BIN_DIR/wgsee"
   else
     echo "cannot write to $BIN_DIR and sudo is not installed: run as root or set BIN_DIR" >&2
     exit 1
@@ -53,7 +53,7 @@ main() {
     fi || echo "warning: install qrencode manually to get QR codes" >&2
   fi
 
-  echo "Installed to ${BIN_DIR}/wgtui. Run: wgtui"
+  echo "Installed to ${BIN_DIR}/wgsee. Run: wgsee"
 }
 
 main "$@"

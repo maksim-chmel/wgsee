@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>wgtui: a quick look at your WireGuard server</title>
+<title>wgsee: a quick look at your WireGuard server</title>
 <meta name="description" content="A quick, read-only look at your WireGuard server from the terminal, on a Linux host or in a Docker container. Changing peers is a separate flag, and every change is listed.">
-<meta property="og:title" content="wgtui: WireGuard in your terminal">
+<meta property="og:title" content="wgsee: WireGuard in your terminal">
 <meta property="og:description" content="Who is connected, how much they send, what changed. Read-only by default.">
 <meta name="color-scheme" content="light">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2315121F'/%3E%3Cpath d='M7 21h3l3-9 4 12 3-8 2 5h3' fill='none' stroke='%23A78BFA' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
@@ -70,10 +70,10 @@ footer .links{display:flex;gap:22px;flex-wrap:wrap}
 <body>
 <div class="wrap">
   <header class="top">
-    <a class="mark" href="#top" id="top">wgtui</a>
+    <a class="mark" href="#top" id="top">wgsee</a>
     <nav aria-label="Project links">
-      <a href="https://github.com/maksim-chmel/wgtui">GitHub</a>
-      <a href="https://github.com/maksim-chmel/wgtui/releases">Releases</a>
+      <a href="https://github.com/maksim-chmel/wgsee">GitHub</a>
+      <a href="https://github.com/maksim-chmel/wgsee/releases">Releases</a>
     </nav>
   </header>
 
@@ -82,33 +82,33 @@ footer .links{display:flex;gap:22px;flex-wrap:wrap}
       <h1>A quick look at your WireGuard server.</h1>
       <p class="lede">Who is connected, how much each peer sends and receives, and what needs attention, on one screen. It only reads unless you start it with <code>-m</code>, and the README lists everything that flag can change. Runs on a Linux host or inside a Docker container.</p>
       <div class="install">
-        <code id="cmd">curl -fsSL https://raw.githubusercontent.com/maksim-chmel/wgtui/main/install.sh | sh</code>
+        <code id="cmd">curl -fsSL https://raw.githubusercontent.com/maksim-chmel/wgsee/main/install.sh | sh</code>
         <button type="button" id="copy" aria-label="Copy the install command">Copy</button>
       </div>
-      <p class="alt">Debian and Ubuntu can install the <a href="https://github.com/maksim-chmel/wgtui/releases">.deb file</a> instead. Other options are in the <a href="https://github.com/maksim-chmel/wgtui#install">README</a>.</p>
+      <p class="alt">Debian and Ubuntu can install the <a href="https://github.com/maksim-chmel/wgsee/releases">.deb file</a> instead. Other options are in the <a href="https://github.com/maksim-chmel/wgsee#install">README</a>.</p>
     </section>
 
     <section class="stage" aria-labelledby="demo-h">
       <h2 id="demo-h" hidden>What the screen looks like</h2>
-      <p class="said"><b>$</b> sudo wgtui -d</p>
+      <p class="said"><b>$</b> sudo wgsee -d</p>
       <div class="shot" tabindex="0" role="group" aria-label="Screen recording, scrolls sideways on a narrow screen">
         <picture>
           <source media="(prefers-reduced-motion: reduce)" srcset="demo.png">
-          <img src="demo.gif" width="1070" height="620" alt="The wgtui screen: a list of peers with their speeds, the selected peer's details, what needs attention, the peers with the most traffic and the server details. Then the help screen opens with the question mark key.">
+          <img src="demo.gif" width="1070" height="620" alt="The wgsee screen: a list of peers with their speeds, the selected peer's details, what needs attention, the peers with the most traffic and the server details. Then the help screen opens with the question mark key.">
         </picture>
       </div>
-      <p class="note">Made-up peers, drawn by wgtui itself. The real screen updates every two seconds from the kernel's counters, and nothing on it is saved.</p>
+      <p class="note">Made-up peers, drawn by wgsee itself. The real screen updates every two seconds from the kernel's counters, and nothing on it is saved.</p>
     </section>
 
     <section class="cmds" aria-label="Commands">
-      <div class="cmd"><code>wgtui</code><p>Look at WireGuard on this machine. Read-only.</p></div>
-      <div class="cmd"><code>wgtui -d</code><p>Look at WireGuard in a Docker container. You choose the container from a list; wgtui never picks one for you.</p></div>
-      <div class="cmd"><code>wgtui -dm</code><p>The same, and allow adding, disabling and deleting peers.</p></div>
-      <div class="cmd"><code>wgtui --json</code><p>One reading as JSON, for a script or a cron job, then it exits. <code>--status</code> prints a table instead.</p></div>
+      <div class="cmd"><code>wgsee</code><p>Look at WireGuard on this machine. Read-only.</p></div>
+      <div class="cmd"><code>wgsee -d</code><p>Look at WireGuard in a Docker container. You choose the container from a list; wgsee never picks one for you.</p></div>
+      <div class="cmd"><code>wgsee -dm</code><p>The same, and allow adding, disabling and deleting peers.</p></div>
+      <div class="cmd"><code>wgsee --json</code><p>One reading as JSON, for a script or a cron job, then it exits. <code>--status</code> prints a table instead.</p></div>
     </section>
 
     <ul class="facts">
-      <li>Without <code>-m</code> wgtui writes nothing: not to your config, not to the interface, not to its own files. There is no switch for it inside the program.</li>
+      <li>Without <code>-m</code> wgsee writes nothing: not to your config, not to the interface, not to its own files. There is no switch for it inside the program.</li>
       <li>With <code>-m</code>, each change is listed in the README: which file, which interface setting and which route it touches. The config is saved as <code>.bak</code> first, and a failed step is undone.</li>
       <li>No background service and no network connections of its own. Everything it shows comes from the kernel and your config.</li>
       <li>Deleting a peer asks you to type its name, and your own SSH peer is marked so you do not cut yourself off.</li>
@@ -118,9 +118,9 @@ footer .links{display:flex;gap:22px;flex-wrap:wrap}
 
   <footer>
     <div class="links">
-      <a href="https://github.com/maksim-chmel/wgtui">Source and documentation on GitHub</a>
-      <a href="https://github.com/maksim-chmel/wgtui/blob/main/SECURITY.md">Security</a>
-      <a href="https://github.com/maksim-chmel/wgtui/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/maksim-chmel/wgsee">Source and documentation on GitHub</a>
+      <a href="https://github.com/maksim-chmel/wgsee/blob/main/SECURITY.md">Security</a>
+      <a href="https://github.com/maksim-chmel/wgsee/blob/main/CHANGELOG.md">Changelog</a>
     </div>
     <div>by <a href="https://github.com/maksim-chmel">maksim-chmel</a></div>
   </footer>

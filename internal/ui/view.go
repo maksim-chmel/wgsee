@@ -144,7 +144,7 @@ func (m Model) rightColumn(title string, lines []string, width, height int) stri
 		{"Most traffic", m.trafficLines(width-2, topPeers)},
 	}
 	if n := len(m.stats.events); n > 0 {
-		extras = append(extras, extraPanel{"Events · since wgtui started", m.eventLines(width-2, min(n, 8))})
+		extras = append(extras, extraPanel{"Events · since wgsee started", m.eventLines(width-2, min(n, 8))})
 	}
 	var parts []string
 	var heights []int
@@ -176,7 +176,7 @@ func (m Model) rightColumn(title string, lines []string, width, height int) stri
 	return strings.Join(parts, "\n")
 }
 
-// eventLines lists what changed while wgtui was watching, newest first.
+// eventLines lists what changed while wgsee was watching, newest first.
 func (m Model) eventLines(width, n int) []string {
 	if len(m.stats.events) == 0 {
 		return []string{styleDim.Render(" nothing yet: connections, idle peers and endpoint changes appear here")}
@@ -229,9 +229,9 @@ func panel(title string, lines []string, width, height int, border lipgloss.Adap
 
 func (m Model) serverTitle() string {
 	if m.manage {
-		return "wgtui · manage"
+		return "wgsee · manage"
 	}
-	return "wgtui · read-only"
+	return "wgsee · read-only"
 }
 
 func (m Model) serverLines(width int) []string {
@@ -392,7 +392,7 @@ func (m Model) detailLines(r row, width int) []string {
 	t, seen := m.stats.peers[p.PublicKey]
 	last := "—"
 	if seen && !p.Disabled {
-		last = "none since wgtui started"
+		last = "none since wgsee started"
 		if !t.active.IsZero() {
 			last = ageString(m.snap.At.Sub(t.active)) + " ago"
 		}

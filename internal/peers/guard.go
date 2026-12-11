@@ -9,11 +9,11 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/maksim-chmel/wgtui/internal/conf"
+	"github.com/maksim-chmel/wgsee/internal/conf"
 )
 
 // ErrBusy means another process is changing the same config.
-var ErrBusy = errors.New("another wgtui is changing this config, try again")
+var ErrBusy = errors.New("another wgsee is changing this config, try again")
 
 // guard protects one change from the first read of the config to the last
 // write. It holds an exclusive lock on the config file, so that two instances

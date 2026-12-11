@@ -13,8 +13,8 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/maksim-chmel/wgtui/internal/conf"
-	"github.com/maksim-chmel/wgtui/internal/peers"
+	"github.com/maksim-chmel/wgsee/internal/conf"
+	"github.com/maksim-chmel/wgsee/internal/peers"
 )
 
 type inputMode int

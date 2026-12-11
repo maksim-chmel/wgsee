@@ -3,8 +3,8 @@
 // Runs against a real kernel interface. Use a throwaway network namespace:
 //
 //	go test -c -tags integration -o peers.test ./internal/peers
-//	sudo ip netns add wgtui-test
-//	sudo ip netns exec wgtui-test ./peers.test -test.run Integration -test.v
+//	sudo ip netns add wgsee-test
+//	sudo ip netns exec wgsee-test ./peers.test -test.run Integration -test.v
 package peers
 
 import (
@@ -20,7 +20,7 @@ import (
 )
 
 func TestIntegrationPeerLifecycle(t *testing.T) {
-	const dev = "wgtuitest0"
+	const dev = "wgseetest0"
 	run := func(args ...string) string {
 		out, err := exec.Command("ip", args...).CombinedOutput()
 		if err != nil {
