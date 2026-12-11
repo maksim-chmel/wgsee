@@ -398,8 +398,9 @@ func (m Model) detailLines(r row, width int) []string {
 		}
 	}
 	graph := func(label string, rate float64, hist []float64) string {
-		text := pad(humanRate(rate), 11, false)
-		return field(label, text+styleAccent.Render(sparkline(hist, min(width-13-11, histLen))))
+		// "1023.9 KiB/s" is the longest a rate gets: 12 cells and a space
+		text := pad(humanRate(rate), 13, false)
+		return field(label, text+styleAccent.Render(sparkline(hist, min(width-13-13, histLen))))
 	}
 	out := []string{
 		field("Status", st.Render(state)),

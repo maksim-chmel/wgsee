@@ -10,6 +10,7 @@ import (
 
 	"github.com/maksim-chmel/wgtui/internal/conf"
 	"github.com/maksim-chmel/wgtui/internal/peers"
+	"github.com/maksim-chmel/wgtui/internal/wg"
 )
 
 func texts(list []notice) string {
@@ -231,4 +232,21 @@ func TestSecondSampleComesEarly(t *testing.T) {
 		t.Fatal("a quick message must fetch")
 	}
 	var _ tea.Model = next
+}
+
+func TestLongestRateIsNotCut(t *testing.T) {
+	m := testModel(120, 30)
+	m.stats = m.stats.observe(m.snap)
+	next := m.snap
+	next.At = m.snap.At.Add(2 * time.Second)
+	next.Peers = append([]wg.Peer(nil), m.snap.Peers...)
+	next.Peers[0].RX += 2097000
+	next.Peers[0].TX += 2097000
+	m.snap = next
+	m.stats = m.stats.observe(next)
+	m.rebuild()
+	out := m.View()
+	if strings.Contains(out, "KiB…") || !strings.Contains(out, "1023.9 KiB/s") {
+		t.Fatalf("a rate must be shown whole:\n%s", out)
+	}
 }
