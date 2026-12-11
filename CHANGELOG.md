@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.3 - 2026-12-11
 
 - `--status` and `--json` print one reading and exit; they only read.
 - The overview shows what needs attention, the peers with the most traffic and the server details (subnet, free addresses, config path).
