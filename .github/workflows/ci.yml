@@ -40,3 +40,27 @@ jobs:
         with:
           go-version-file: go.mod
       - run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
+  # goreleaser cannot be run by hand on every change, so check here that the
+  # release config still builds, and that the .deb has what we promise.
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: goreleaser/goreleaser-action@v6
+        with:
+          distribution: goreleaser
+          version: "~> v2"
+          args: release --snapshot --clean --skip=publish
+      - name: check the .deb
+        run: |
+          deb=$(ls dist/wgtui_*_amd64.deb)
+          dpkg-deb --info "$deb"
+          dpkg-deb -f "$deb" Recommends | grep -qx qrencode
+          dpkg-deb -c "$deb" | grep -q ' ./usr/bin/wgtui$'
+          ls dist/wgtui_linux_amd64.tar.gz
