@@ -455,6 +455,9 @@ func (m Model) manageKey(k tea.KeyMsg) (Model, tea.Cmd, bool) {
 
 // prompt is the bottom line of an open dialog.
 func (m Model) prompt() string {
+	if m.searching {
+		return " search: " + printable(m.filter) + "▏   enter keeps it · esc clears"
+	}
 	who := m.target.display()
 	action := ""
 	switch m.mode {

@@ -25,11 +25,12 @@ type Peer struct {
 
 // Snapshot is the state of one interface at a point in time.
 type Snapshot struct {
-	Name       string
-	PublicKey  string
-	ListenPort int
-	Peers      []Peer
-	At         time.Time
+	Name         string
+	PublicKey    string
+	ListenPort   int
+	FirewallMark int
+	Peers        []Peer
+	At           time.Time
 }
 
 // ErrNoDevice is returned when no WireGuard interface exists.
@@ -89,10 +90,11 @@ func (c *Client) Snapshot(name string) (Snapshot, error) {
 
 func convert(d *wgtypes.Device, at time.Time) Snapshot {
 	s := Snapshot{
-		Name:       d.Name,
-		PublicKey:  d.PublicKey.String(),
-		ListenPort: d.ListenPort,
-		At:         at,
+		Name:         d.Name,
+		PublicKey:    d.PublicKey.String(),
+		ListenPort:   d.ListenPort,
+		FirewallMark: d.FirewallMark,
+		At:           at,
 	}
 	for _, p := range d.Peers {
 		peer := Peer{

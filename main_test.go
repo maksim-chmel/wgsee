@@ -145,3 +145,11 @@ func TestNoDeviceHint(t *testing.T) {
 		t.Error("another error must pass through unchanged")
 	}
 }
+
+func TestTrustedPathHasOnlyAbsoluteDirectories(t *testing.T) {
+	for _, dir := range strings.Split(trustedPath, ":") {
+		if !strings.HasPrefix(dir, "/") || strings.Contains(dir, "..") {
+			t.Errorf("%q is not an absolute directory", dir)
+		}
+	}
+}

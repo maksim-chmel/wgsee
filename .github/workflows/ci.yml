@@ -56,7 +56,7 @@ jobs:
         with:
           distribution: goreleaser
           version: "~> v2"
-          args: release --snapshot --clean --skip=publish
+          args: release --snapshot --clean --skip=publish,sign
       - name: check the .deb
         run: |
           deb=$(ls dist/wgtui_*_amd64.deb)
