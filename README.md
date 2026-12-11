@@ -1,3 +1,8 @@
+[![ci](https://github.com/maksim-chmel/wgtui/actions/workflows/ci.yml/badge.svg)](https://github.com/maksim-chmel/wgtui/actions/workflows/ci.yml)
+[![release](https://img.shields.io/github/v/release/maksim-chmel/wgtui)](https://github.com/maksim-chmel/wgtui/releases)
+[![license](https://img.shields.io/github/license/maksim-chmel/wgtui)](LICENSE)
+[![go](https://img.shields.io/github/go-mod/go-version/maksim-chmel/wgtui)](go.mod)
+![platform](https://img.shields.io/badge/platform-linux-blue)
 # wgtui
 
 A Linux-only Bubble Tea TUI for WireGuard monitoring and explicit peer management.
