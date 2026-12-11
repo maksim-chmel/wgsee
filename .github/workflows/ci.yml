@@ -1,0 +1,42 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: gofmt
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+      - run: go vet ./...
+      - run: go test -race -cover ./...
+      - name: integration test on a real WireGuard interface
+        run: |
+          go test -c -tags integration -o /tmp/peers.test ./internal/peers
+          sudo modprobe wireguard || { sudo apt-get install -y linux-modules-extra-$(uname -r) && sudo modprobe wireguard; }
+          sudo ip netns add wgtui-test
+          sudo ip netns exec wgtui-test /tmp/peers.test -test.run Integration -test.v
+      - name: builds for every release target
+        run: |
+          for t in linux/amd64 linux/arm64; do
+            GOOS=${t%/*} GOARCH=${t#*/} CGO_ENABLED=0 go build -o /dev/null .
+          done
+
+  vulncheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
