@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>wgtui: WireGuard in your terminal</title>
+<meta name="description" content="A terminal UI for monitoring and managing WireGuard on a Linux host or in a Docker container.">
+<meta property="og:title" content="wgtui: WireGuard in your terminal">
+<meta property="og:description" content="Who is connected, how much they send, what changed. Read-only by default.">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2315121F'/%3E%3Cpath d='M7 21h3l3-9 4 12 3-8 2 5h3' fill='none' stroke='%23A78BFA' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --paper:#F2F0F7; --ink:#1B1830; --muted:#5E5A74; --line:#D9D5E6; --accent:#5A3FD0;
+  --scr:#15121F; --scr-text:#E7E4F4; --scr-dim:#8A86A0; --scr-edge:#4B4378; --scr-sel:#2B2745;
+  --scr-accent:#A78BFA; --scr-good:#4ADE80; --scr-warn:#FBBF24;
+  --mono:ui-monospace,"JetBrains Mono","SF Mono","Cascadia Code",Menlo,Consolas,monospace;
+  --sans:"Avenir Next","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 var(--sans)}
+a{color:var(--accent);text-underline-offset:3px}
+a:hover{color:var(--ink)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:4px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 clamp(20px,5vw,48px)}
+header.top{display:flex;justify-content:space-between;align-items:center;padding:28px 0}
+.mark{font:600 19px var(--mono);letter-spacing:-.02em;color:var(--ink);text-decoration:none}
+.top nav{display:flex;gap:22px;font-size:15px}
+.top nav a{color:var(--muted);text-decoration:none}
+.top nav a:hover{color:var(--accent)}
+
+.hero{padding:clamp(28px,7vw,76px) 0 clamp(28px,5vw,48px);max-width:900px}
+.facts code,.cmds code{white-space:nowrap}
+h1{margin:0;font:600 clamp(36px,6.6vw,68px)/1.04 var(--mono);letter-spacing:-.045em}
+.lede{margin:24px 0 0;font-size:clamp(18px,2.2vw,21px);line-height:1.55;max-width:34em;color:#2F2B47}
+.install{margin:34px 0 0;display:flex;align-items:stretch;max-width:100%;width:max-content;border:1.5px solid var(--ink);border-radius:10px;background:#fff;overflow:hidden}
+.install code{font:14px/1.5 var(--mono);padding:13px 16px;white-space:nowrap;overflow-x:auto;scrollbar-width:thin}
+.install button{font:600 14px var(--sans);border:0;border-left:1.5px solid var(--ink);background:var(--ink);color:#fff;padding:0 18px;cursor:pointer;min-width:84px}
+.install button:hover{background:var(--accent)}
+.alt{margin:14px 0 0;font-size:15px;color:var(--muted)}
+
+/* the screen */
+.stage{padding:clamp(8px,2vw,20px) 0 clamp(36px,6vw,64px)}
+.said{font:14px var(--mono);color:var(--muted);margin:0 0 10px}
+.said b{color:var(--ink);font-weight:600}
+.screen{background:var(--scr);color:var(--scr-text);border-radius:14px;padding:clamp(14px,2.4vw,26px);font:13px/1.55 var(--mono);box-shadow:0 1px 0 #fff inset,0 30px 60px -30px rgba(27,24,48,.55)}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:22px 18px}
+.col{display:grid;gap:22px;align-content:start}
+.panel{position:relative;border:1px solid var(--scr-edge);border-radius:9px;padding:16px 12px 10px;min-width:0}
+.panel>h3{position:absolute;top:-.8em;left:10px;margin:0;padding:0 7px;background:var(--scr);font:600 13px var(--mono);color:var(--scr-accent)}
+.panel.live{border-color:var(--scr-accent)}
+.dim{color:var(--scr-dim)} .good{color:var(--scr-good)} .warn{color:var(--scr-warn)} .acc{color:var(--scr-accent)}
+.line{white-space:pre;overflow:hidden;text-overflow:clip}
+.spark{color:var(--scr-accent);letter-spacing:0}
+.peers{display:grid;gap:1px;margin:0 -6px}
+.peer{all:unset;box-sizing:border-box;display:grid;grid-template-columns:1.4ch minmax(0,1fr) 10ch 8ch;gap:1ch;padding:1px 6px;cursor:pointer;border-radius:4px;white-space:pre}
+.peer:hover{background:#211D33}
+.peer[aria-pressed="true"]{background:var(--scr-sel);font-weight:700}
+.peer:focus-visible{outline:2px solid var(--scr-accent);outline-offset:-2px}
+.peer .r{text-align:right}
+.field{display:grid;grid-template-columns:13ch minmax(0,1fr);white-space:pre}
+.field>span:last-child{overflow:hidden;text-overflow:ellipsis}
+.keys{margin-top:14px;color:var(--scr-dim)}
+.keys b{color:var(--scr-accent);font-weight:600}
+.ev{display:grid;grid-template-columns:9ch minmax(0,1fr);white-space:pre;min-height:1.55em}
+.ev>span:last-child{overflow:hidden;text-overflow:ellipsis}
+.evbox{min-height:calc(1.55em*5)}
+.note{margin:12px 0 0;font-size:14px;color:var(--muted)}
+
+/* commands */
+.cmds{padding:clamp(8px,2vw,16px) 0 clamp(28px,5vw,56px);display:grid;gap:0;max-width:820px}
+.cmd{display:grid;grid-template-columns:minmax(120px,170px) 1fr;gap:8px 28px;align-items:baseline;padding:17px 0;border-top:1px solid var(--line)}
+.cmd:last-child{border-bottom:1px solid var(--line)}
+.cmd code{font:600 17px var(--mono);color:var(--accent)}
+.cmd p{margin:0}
+.facts{max-width:640px;margin:0 0 clamp(36px,6vw,72px);padding:0;list-style:none;display:grid;gap:12px}
+.facts li{padding-left:22px;position:relative}
+.facts li::before{content:"";position:absolute;left:0;top:.7em;width:9px;height:2px;background:var(--accent)}
+footer{border-top:1px solid var(--line);padding:26px 0 44px;font-size:15px;color:var(--muted);display:flex;flex-wrap:wrap;gap:10px 28px;justify-content:space-between}
+footer .links{display:flex;gap:22px;flex-wrap:wrap}
+
+@media (max-width:820px){
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .cmd{grid-template-columns:1fr}
+  .screen{font-size:12px}
+}
+@media (max-width:480px){ .peer{grid-template-columns:1.4ch minmax(0,1fr) 12ch} .peer .age{display:none} .install code{font-size:12.5px} }
+@media (prefers-reduced-motion:reduce){ *{scroll-behavior:auto!important} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="mark" href="#top" id="top">wgtui</a>
+    <nav aria-label="Project links">
+      <a href="https://github.com/maksim-chmel/wgtui">GitHub</a>
+      <a href="https://github.com/maksim-chmel/wgtui/releases">Releases</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>WireGuard, in your terminal.</h1>
+      <p class="lede">See who is connected, how much each peer sends and receives, and what changed. Add or remove peers from the same screen when you need to. Runs on a Linux host or inside a Docker container.</p>
+      <div class="install">
+        <code id="cmd">curl -fsSL https://raw.githubusercontent.com/maksim-chmel/wgtui/main/install.sh | sh</code>
+        <button type="button" id="copy" aria-label="Copy the install command">Copy</button>
+      </div>
+      <p class="alt">Debian and Ubuntu can install the <a href="https://github.com/maksim-chmel/wgtui/releases">.deb file</a> instead. Other options are in the <a href="https://github.com/maksim-chmel/wgtui#install">README</a>.</p>
+    </section>
+
+    <section class="stage" aria-labelledby="demo-h">
+      <h2 id="demo-h" hidden>What the screen looks like</h2>
+      <p class="said"><b>$</b> sudo wgtui -dm</p>
+      <div class="screen" id="screen">
+        <div class="grid">
+          <div class="col">
+            <section class="panel" aria-label="Server"><h3>wgtui · manage</h3>
+              <div class="line" id="s1"></div>
+              <div class="line" id="s2"></div>
+              <div class="line" id="s3"></div>
+              <div class="line" id="s4"></div>
+              <div class="line spark" id="s5"></div>
+            </section>
+            <section class="panel live" aria-label="Peers"><h3 id="ptitle">Peers</h3>
+              <div class="peers" id="peers" role="group" aria-label="Choose a peer"></div>
+            </section>
+          </div>
+          <div class="col">
+            <section class="panel" aria-label="Details"><h3 id="dtitle">phone</h3>
+              <div id="details"></div>
+            </section>
+            <section class="panel" aria-label="Events"><h3>Events · since wgtui started</h3>
+              <div class="evbox" id="events"></div>
+            </section>
+          </div>
+        </div>
+        <div class="keys"><b>↑↓</b> select  <b>/</b> search  <b>s</b> sort  <b>q</b> quit</div>
+      </div>
+      <p class="note">An illustration with made-up peers. The real screen updates every two seconds from the kernel's counters.</p>
+    </section>
+
+    <section class="cmds" aria-label="Commands">
+      <div class="cmd"><code>wgtui</code><p>Watch WireGuard on this machine. Read-only.</p></div>
+      <div class="cmd"><code>wgtui -d</code><p>Watch WireGuard in a Docker container. You choose the container from a list; wgtui never picks one for you.</p></div>
+      <div class="cmd"><code>wgtui -dm</code><p>The same, and allow adding, disabling and deleting peers.</p></div>
+    </section>
+
+    <ul class="facts">
+      <li>Nothing is written unless you start with <code>-m</code>. There is no switch for it inside the program.</li>
+      <li>Deleting a peer asks you to type its name, and your own SSH peer is marked so you do not cut yourself off.</li>
+      <li>Written in Go. Linux only. MIT licence.</li>
+    </ul>
+  </main>
+
+  <footer>
+    <div class="links">
+      <a href="https://github.com/maksim-chmel/wgtui">Source and documentation on GitHub</a>
+      <a href="https://github.com/maksim-chmel/wgtui/blob/main/SECURITY.md">Security</a>
+      <a href="https://github.com/maksim-chmel/wgtui/blob/main/CHANGELOG.md">Changelog</a>
+    </div>
+    <div>by <a href="https://github.com/maksim-chmel">maksim-chmel</a></div>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  // ---- copy button ----------------------------------------------------------
+  var btn=document.getElementById("copy"), cmd=document.getElementById("cmd");
+  btn.addEventListener("click",function(){
+    var text=cmd.textContent, done=function(){btn.textContent="Copied";setTimeout(function(){btn.textContent="Copy"},1800)};
+    if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text).then(done,fallback)}else{fallback()}
+    function fallback(){var r=document.createRange();r.selectNodeContents(cmd);var s=getSelection();s.removeAllRanges();s.addRange(r);try{document.execCommand("copy");done()}catch(e){}}
+  });
+
+  // ---- the screen: same maths as the program (internal/ui/stats.go) -----------
+  var BARS="▁▂▃▄▅▆▇█", FLOOR=1024, HIST=60;
+  function spark(v,w){
+    v=v.slice(-w); var top=FLOOR; v.forEach(function(x){top=Math.max(top,x)});
+    var s=" ".repeat(Math.max(w-v.length,0));
+    v.forEach(function(x){var i=Math.floor(Math.max(x,0)/top*(BARS.length-1));s+=BARS[Math.min(i,BARS.length-1)]});
+    return s;
+  }
+  function bytes(n){
+    if(n<1024)return Math.floor(n)+" B";
+    var d=1024,e=0;for(var v=n/1024;v>=1024;v/=1024){d*=1024;e++}
+    return (n/d).toFixed(1)+" "+"KMGTPE"[e]+"iB";
+  }
+  function rate(r){return bytes(Math.max(r,0))+"/s"}
+  function age(s){
+    s=Math.round(s);
+    if(s<60)return s+"s";
+    if(s<3600)return Math.floor(s/60)+"m "+String(s%60).padStart(2,"0")+"s";
+    if(s<86400)return Math.floor(s/3600)+"h "+String(Math.floor(s/60)%60).padStart(2,"0")+"m";
+    return Math.floor(s/86400)+"d "+Math.floor(s/3600)%24+"h";
+  }
+  function clock(d){return [d.getHours(),d.getMinutes(),d.getSeconds()].map(function(n){return String(n).padStart(2,"0")}).join(":")}
+  function pad(s,w,right){s=String(s);if(s.length>w)s=s.slice(0,w-1)+"…";var g=" ".repeat(w-s.length);return right?g+s:s+g}
+  function el(id){return document.getElementById(id)}
+  function esc(s){return String(s).replace(/[&<>]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;"}[c]})}
+
+  var peers=[
+    {name:"phone",  ip:"10.13.13.2/32",ep:"203.0.113.24:41822",hs:41,  rx:2.8e9,tx:0.31e9,base:[260e3,48e3], keep:"every 25s",key:"mK2v9Qe3Tn0pXr7bYc1LfWz5uAhJd8GoSi4NtE6yVkU="},
+    {name:"laptop", ip:"10.13.13.3/32",ep:"198.51.100.7:40113",hs:97,  rx:9.1e9,tx:1.4e9, base:[820e3,120e3],keep:"off",       key:"Zq7Hd1Lm0cVx5BtWe3Ra9PoUy2NkJf8GsAi6TnC4Dg="},
+    {name:"tablet", ip:"10.13.13.4/32",ep:"203.0.113.77:55012",hs:68400,rx:0.4e9,tx:0.06e9,base:null,         keep:"every 25s",key:"Vb3Yc8Rn2Ke7LtXq1Mw5ZpHa9DgUj0SoFi6TyAn4CfE="},
+    {name:"nas",    ip:"10.13.13.5/32",ep:"",                  hs:null, rx:0,   tx:0,     base:null,         keep:"off",       key:"Ew5Tn1Ja8Ld3QxKc7Ry2BmHu9ZoPf0GsVi4NtAy6CgD="}
+  ];
+  var start=Date.now(), sel=0, tick=0;
+  peers.forEach(function(p){p.rxh=[];p.txh=[];p.rxr=0;p.txr=0;p.firstRX=p.rx;p.firstTX=p.tx;p.active=null});
+  var total=[], events=[], srvRX=0, srvTX=0;
+
+  var script=[
+    {w:6,  f:function(){return {k:"good",m:"phone connected"}}},
+    {w:11, f:function(){return {k:"acc",m:"laptop moved 198.51.100.7:40113 → 198.51.100.9:52870"}}},
+    {w:9,  f:function(){return {k:"warn",m:"tablet went idle"}}},
+    {w:12, f:function(){return {k:"good",m:"laptop connected"}}}
+  ], si=0, nextEv=4;
+
+  function noise(p,t){
+    if(!p.base)return [0,0];
+    var burst=(Math.sin(t/7+p.base[0])+1)/2, wob=0.55+0.9*Math.random();
+    var k=(0.25+1.6*burst*burst)*wob;
+    return [p.base[0]*k, p.base[1]*(0.4+0.9*Math.random())*(0.6+burst)];
+  }
+  function step(t,quiet){
+    var rxS=0,txS=0;
+    peers.forEach(function(p){
+      var n=noise(p,t); p.rxr=n[0]; p.txr=n[1];
+      p.rx+=p.rxr; p.tx+=p.txr;
+      if(p.rxr+p.txr>1)p.active=t;
+      if(p.hs!==null){p.hs=p.base?(p.hs+1)%120:p.hs+1}
+      p.rxh.push(p.rxr); p.txh.push(p.txr);
+      if(p.rxh.length>HIST){p.rxh.shift();p.txh.shift()}
+      rxS+=p.rxr; txS+=p.txr;
+    });
+    srvRX=rxS; srvTX=txS; total.push(rxS+txS); if(total.length>HIST)total.shift();
+    if(!quiet&&t>=nextEv){
+      var s=script[si%script.length]; si++; nextEv=t+s.w;
+      var e=s.f(); e.at=new Date(); events.unshift(e); if(events.length>5)events.pop();
+    }
+  }
+  function status(p){
+    if(p.hs===null)return ["Never connected","dim"];
+    return p.hs<=180?["Online","good"]:["Idle","warn"];
+  }
+  function dot(p){var s=status(p);return s[1]==="good"?'<span class="good">●</span>':s[1]==="warn"?'<span class="warn">●</span>':'<span class="dim">○</span>'}
+
+  function render(t){
+    var online=peers.filter(function(p){return status(p)[1]==="good"}).length;
+    var rxT=0,txT=0;peers.forEach(function(p){rxT+=p.rx;txT+=p.tx});
+    el("s1").innerHTML='<b>wg0</b><span class="dim">  port 51820  mtu 1420</span>';
+    el("s2").innerHTML='<span class="good">● '+online+' online</span><span class="dim"> of '+peers.length+'</span>';
+    el("s3").innerHTML='<span class="dim">total ↓ </span>'+bytes(rxT)+'<span class="dim">  ↑ </span>'+bytes(txT);
+    el("s4").innerHTML='<span class="dim">speed ↓ </span>'+rate(srvRX)+'<span class="dim">  ↑ </span>'+rate(srvTX);
+    el("s5").textContent=spark(total,Math.max(Math.floor(el("s5").clientWidth/ chW()),10));
+    el("ptitle").textContent="Peers "+(sel+1)+"/"+peers.length;
+
+    var html="";
+    peers.forEach(function(p,i){
+      var sp=p.rxr+p.txr>=1?rate(p.rxr+p.txr):"";
+      var a=p.hs===null?"never":age(p.hs);
+      html+='<button type="button" class="peer" data-i="'+i+'" aria-pressed="'+(i===sel)+'">'+
+        '<span>'+dot(p)+'</span><span>'+esc(p.name)+'</span><span class="r dim">'+esc(sp)+'</span><span class="r dim age">'+a+'</span></button>';
+    });
+    // keep keyboard focus on the same button when the list is redrawn
+    var f=document.activeElement, fi=f&&f.classList&&f.classList.contains("peer")?f.getAttribute("data-i"):null;
+    el("peers").innerHTML=html;
+    if(fi!==null){var nb=el("peers").querySelector('[data-i="'+fi+'"]');if(nb)nb.focus({preventScroll:true})}
+
+    var p=peers[sel], st=status(p), w=Math.max(Math.floor(el("details").clientWidth/chW())-13-11,8);
+    el("dtitle").textContent=p.name;
+    function F(l,v){return '<div class="field"><span class="dim">'+pad(l,13)+'</span><span>'+v+'</span></div>'}
+    var hs=p.hs===null?"never":age(p.hs)+" ago · "+clock(new Date(Date.now()-p.hs*1000));
+    var last=p.active===null?(p.base?"none since wgtui started":"none since wgtui started"):age(t-p.active)+" ago";
+    var d=F("Status",'<span class="'+st[1]+'">'+st[0]+'</span>')+F("Allowed IPs",p.ip)+F("Endpoint",p.ep||"—")+F("Handshake",hs)+F("Keepalive",p.keep)+F("Last traffic",last);
+    if(p.hs!==null){
+      d+=F("Download",pad(rate(p.rxr),11)+'<span class="spark">'+spark(p.rxh,Math.min(w,HIST))+'</span>')+
+         F("Upload",pad(rate(p.txr),11)+'<span class="spark">'+spark(p.txh,Math.min(w,HIST))+'</span>');
+    }
+    d+=F("Total",'<span class="dim">↓ </span>'+bytes(p.rx)+'<span class="dim">  ↑ </span>'+bytes(p.tx));
+    if(p.hs!==null)d+=F("This session",'<span class="dim">↓ </span>'+bytes(p.rx-p.firstRX)+'<span class="dim">  ↑ </span>'+bytes(p.tx-p.firstTX));
+    d+=F("Public key",p.key);
+    el("details").innerHTML=d;
+
+    var ev="";
+    if(!events.length)ev='<div class="dim">nothing yet</div>';
+    events.forEach(function(e){ev+='<div class="ev"><span class="dim">'+clock(e.at)+'</span><span><span class="'+e.k+'">'+(e.k==="acc"?"↔":"●")+'</span> '+esc(e.m)+'</span></div>'});
+    el("events").innerHTML=ev;
+  }
+  var _cw=0;
+  function chW(){
+    if(_cw)return _cw;
+    var s=document.createElement("span");s.style.cssText="position:absolute;visibility:hidden;white-space:pre;font:inherit";s.textContent="0".repeat(40);
+    el("screen").appendChild(s);_cw=s.getBoundingClientRect().width/40||7.8;el("screen").removeChild(s);return _cw;
+  }
+
+  el("peers").addEventListener("click",function(e){
+    var b=e.target.closest(".peer");if(!b)return;
+    sel=+b.getAttribute("data-i");render(tick);
+  });
+  el("peers").addEventListener("keydown",function(e){
+    if(e.key!=="ArrowDown"&&e.key!=="ArrowUp")return;
+    e.preventDefault();
+    sel=Math.max(0,Math.min(peers.length-1,sel+(e.key==="ArrowDown"?1:-1)));
+    render(tick);
+    var nb=el("peers").querySelector('[data-i="'+sel+'"]');if(nb)nb.focus();
+  });
+  window.addEventListener("resize",function(){_cw=0;render(tick)});
+
+  // fill the history so the graphs are not empty on arrival
+  for(var i=0;i<HIST;i++){tick++;step(tick,true)}
+  events=[{at:new Date(Date.now()-52000),k:"good",m:"phone connected"},{at:new Date(Date.now()-171000),k:"warn",m:"tablet went idle"}];
+  render(tick);
+  var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(!reduce){
+    setInterval(function(){ if(document.hidden)return; tick++; step(tick,false); render(tick) },1000);
+  }
+})();
+</script>
+</body>
+</html>
