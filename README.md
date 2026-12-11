@@ -7,7 +7,9 @@
 
 # wgsee
 
-A Linux-only terminal UI for a quick look at your WireGuard server, and, only when you ask for it, for managing peers.
+**See your WireGuard server at a glance. Nothing changes unless you say so.**
+
+A Linux terminal UI that shows who is connected, how much each peer transfers and what needs attention. It only reads, unless you start it with `--manage`.
 ![wgsee in a terminal: peers, speeds, what needs attention, help](docs/demo.gif)
 ## Quick start
 
@@ -23,6 +25,15 @@ wgsee -dm                                                                       
 - Docker is opt-in with `--docker`; Podman is not supported.
 - Docker containers are selected explicitly, never auto-detected or silently chosen.
 - Peer creation uses an interactive wizard; client settings are supplied by the user.
+
+## Principles
+
+- **It looks; it does not change.** Without `--manage`, wgsee writes nothing: not to your config, not to the interface, not to its own files. A test presses every key and compares the files.
+- **You switch management on, not the program.** `--manage` is given at launch; there is no key that turns it on later. Every change is confirmed, and deleting a peer asks you to type its name.
+- **Nothing is hidden.** [What wgsee changes](#what-wgsee-changes) lists, for each action, the files, the interface settings and the routes it touches. The config is saved as `.bak` first, and a failed step is undone.
+- **An overview, not monitoring.** It shows the state now. It keeps no history, has no background service and makes no network connections of its own.
+- **Honest limits.** [Limitations](#limitations) says what it does not do.
+- **Checkable.** Releases are signed ([how to verify](#verifying-a-download)), and the promises above are covered by tests.
 
 ## Install
 
