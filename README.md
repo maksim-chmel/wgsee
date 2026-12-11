@@ -2,6 +2,14 @@
 
 A Linux-only Bubble Tea TUI for WireGuard monitoring and explicit peer management.
 
+## Quick start
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/maksim-chmel/wgtui/main/install.sh | sh   # install
+wgtui                                                                                 # watch (read-only)
+wgtui -dm                                                                             # WireGuard in Docker, with management
+```
+
 - Read-only monitoring is the default.
 - Management actions are available only with `--manage`.
 - WireGuard in the Linux kernel is the default environment.
@@ -15,6 +23,12 @@ A Linux-only Bubble Tea TUI for WireGuard monitoring and explicit peer managemen
 curl -fsSL https://raw.githubusercontent.com/maksim-chmel/wgtui/main/install.sh | sh
 ```
 
+On Debian and Ubuntu you can use the `.deb` from the [Releases](https://github.com/maksim-chmel/wgtui/releases) page instead (amd64 and arm64). It also suggests `qrencode`, which is needed to show QR codes:
+
+```sh
+sudo apt install ./wgtui_<version>_amd64.deb
+```
+
 Or build from source (Go version specified in `go.mod`):
 
 ```sh
@@ -24,13 +38,16 @@ make install
 
 ## Usage
 
+`wgtui --help` prints the short version of this section. `-d` and `-m` are the short names of `--docker` and `--manage`; they behave the same. Flags go before the interface name (`wgtui -m wg0`, not `wgtui wg0 -m`; the second form is rejected). Short flags can be joined: `-dm` means `-d -m`.
+
 ```sh
 wgtui                              # Linux kernel, monitor only
 wgtui wg0                          # monitor a specific kernel interface
 wgtui --manage                     # kernel manager
 wgtui --manage wg0                 # manage a specific kernel interface
 
-wgtui --docker                     # interactively select a running Docker container
+wgtui -d                           # short for --docker; -m is short for --manage
+wgtui --docker                     # choose a running Docker container from a list (arrows, Enter)
 wgtui --docker --container wg      # explicitly select a Docker container
 wgtui --docker --manage            # Docker manager
 wgtui --docker --container wg --manage
@@ -39,7 +56,7 @@ wgtui -c /path/to/config           # explicit linuxserver/wireguard config direc
 wgtui --docker --container wg -c /path/to/config
 ```
 
-`--container` requires `--docker`. Without `--container`, Docker mode displays a numbered list and requires an explicit selection, even if only one container is running. The selected container must expose a WireGuard interface. If the selected environment has multiple WireGuard interfaces, specify the interface name as the positional argument. Docker mode requires the Docker CLI and `nsenter` (from `util-linux`).
+`--container` requires `--docker`. Without `--container`, Docker mode shows a list to pick from with the arrow keys and Enter, and requires an explicit selection, even if only one container is running. The selected container must expose a WireGuard interface. If the selected environment has multiple WireGuard interfaces, specify the interface name as the positional argument. Docker mode requires the Docker CLI and `nsenter` (from `util-linux`).
 
 The program requests root through `sudo` when needed. Kernel mode never probes Docker. Docker mode never falls back to the host. The config directory is not guessed; supply `-c` if it cannot be resolved from the selected container's `/config` mount.
 

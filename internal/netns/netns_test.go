@@ -60,17 +60,17 @@ func TestContainersErrors(t *testing.T) {
 	}
 }
 
-func TestSelectContainerRequiresExplicitChoice(t *testing.T) {
+func TestFindContainerNeedsAName(t *testing.T) {
 	list := []Container{{Name: "wg-a", PID: 101}, {Name: "wg-b", PID: 202}}
-	got, err := SelectContainer(list, "wg-b")
+	got, err := FindContainer(list, "wg-b")
 	if err != nil || got.Name != "wg-b" {
 		t.Fatalf("got %+v, err %v", got, err)
 	}
-	if _, err := SelectContainer(list, "missing"); err == nil {
+	if _, err := FindContainer(list, "missing"); err == nil {
 		t.Fatal("expected an error for an unknown explicit container")
 	}
-	if _, err := SelectContainer(nil, ""); err == nil {
-		t.Fatal("expected an error when no containers are available")
+	if _, err := FindContainer(list, ""); err == nil {
+		t.Fatal("a missing name must not pick a container")
 	}
 }
 

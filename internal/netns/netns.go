@@ -5,7 +5,6 @@
 package netns
 
 import (
-	"bufio"
 	"errors"
 	"fmt"
 	"os"
@@ -66,34 +65,18 @@ func parseInspect(s string) []Container {
 	return list
 }
 
-// SelectContainer requires an explicit container choice. A single candidate is
-// still confirmed interactively; the application never silently picks one.
-func SelectContainer(list []Container, name string) (Container, error) {
-	if name != "" {
-		for _, c := range list {
-			if c.Name == name {
-				return c, nil
-			}
+// FindContainer looks a running container up by the name the user gave. There
+// is no guessing here: with no name the caller must ask the user to choose.
+func FindContainer(list []Container, name string) (Container, error) {
+	for _, c := range list {
+		if name != "" && c.Name == name {
+			return c, nil
 		}
-		return Container{}, fmt.Errorf("Docker container %q is not running", name)
 	}
-	if len(list) == 0 {
-		return Container{}, errors.New("no running Docker containers found")
+	if name == "" {
+		return Container{}, errors.New("no container chosen")
 	}
-	fmt.Println("Select Docker container:")
-	for i, c := range list {
-		fmt.Printf("  %d) %s (PID %d)\n", i+1, c.Name, c.PID)
-	}
-	fmt.Print("Choice: ")
-	line, err := bufio.NewReader(os.Stdin).ReadString('\n')
-	if err != nil && len(strings.TrimSpace(line)) == 0 {
-		return Container{}, err
-	}
-	n, err := strconv.Atoi(strings.TrimSpace(line))
-	if err != nil || n < 1 || n > len(list) {
-		return Container{}, errors.New("invalid container selection")
-	}
-	return list[n-1], nil
+	return Container{}, fmt.Errorf("Docker container %q is not running", name)
 }
 
 // ConfigMount returns the host directory that is mounted at /config in the
