@@ -307,3 +307,15 @@ func TestNewScreensFitEverySize(t *testing.T) {
 		}
 	}
 }
+
+var errTest = errString("boom")
+
+type errString string
+
+func (e errString) Error() string { return string(e) }
+
+func lipglossWidth(s string) int { return lipgloss.Width(s) }
+
+func wgPeerNamed(key string) wg.Peer { return wg.Peer{PublicKey: key} }
+
+func wgPeerDisabled(key string) wg.Peer { return wg.Peer{PublicKey: key, Disabled: true} }

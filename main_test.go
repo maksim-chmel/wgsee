@@ -82,6 +82,8 @@ func TestParseArgsRejectsMistakes(t *testing.T) {
 		"two interfaces":           {[]string{"wg0", "wg1"}, "unexpected argument"},
 		"container without docker": {[]string{"--container", "x"}, "requires --docker"},
 		"unknown flag":             {[]string{"-x"}, "not defined"},
+		"status with manage":       {[]string{"--status", "-m"}, "only read"},
+		"json with joined flags":   {[]string{"--json", "-dm"}, "only read"},
 	}
 	for name, c := range cases {
 		if _, err := parseArgs(c.args); err == nil || !strings.Contains(err.Error(), c.want) {
@@ -126,7 +128,7 @@ func TestHelpExamplesWork(t *testing.T) {
 		}
 		n++
 	}
-	if n != 3 {
+	if n != 4 {
 		t.Fatalf("found %d examples", n)
 	}
 }
@@ -151,5 +153,18 @@ func TestTrustedPathHasOnlyAbsoluteDirectories(t *testing.T) {
 		if !strings.HasPrefix(dir, "/") || strings.Contains(dir, "..") {
 			t.Errorf("%q is not an absolute directory", dir)
 		}
+	}
+}
+
+func TestStatusFlags(t *testing.T) {
+	o, err := parseArgs([]string{"--json", "-d", "wg0"})
+	if err != nil || !o.status || !o.json || !o.docker || o.manage || o.dev != "wg0" {
+		t.Fatalf("%+v %v", o, err)
+	}
+	if o, err = parseArgs([]string{"--status"}); err != nil || !o.status || o.json {
+		t.Fatalf("%+v %v", o, err)
+	}
+	if o, err = parseArgs(nil); err != nil || o.status {
+		t.Fatalf("the dashboard is the default: %+v %v", o, err)
 	}
 }

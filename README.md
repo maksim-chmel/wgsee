@@ -5,7 +5,7 @@
 ![platform](https://img.shields.io/badge/platform-linux-blue)
 # wgtui
 
-A Linux-only Bubble Tea TUI for WireGuard monitoring and explicit peer management.
+A Linux-only terminal UI for a quick look at your WireGuard server, and, only when you ask for it, for managing peers.
 
 ## Quick start
 
@@ -15,7 +15,7 @@ wgtui                                                                           
 wgtui -dm                                                                             # WireGuard in Docker, with management
 ```
 
-- Read-only monitoring is the default.
+- The default is a read-only overview: wgtui shows the state and writes nothing.
 - Management actions are available only with `--manage`.
 - WireGuard in the Linux kernel is the default environment.
 - Docker is opt-in with `--docker`; Podman is not supported.
@@ -45,11 +45,13 @@ make install
 
 ## Usage
 
-`wgtui --help` prints the short version of this section. `-d` and `-m` are the short names of `--docker` and `--manage`; they behave the same. Flags go before the interface name (`wgtui -m wg0`, not `wgtui wg0 -m`; the second form is rejected). Short flags can be joined: `-dm` means `-d -m`.
+`wgtui --help` prints the short version of this section, and `?` inside the dashboard shows the keys and what the panels mean. `-d` and `-m` are the short names of `--docker` and `--manage`; they behave the same. Flags go before the interface name (`wgtui -m wg0`, not `wgtui wg0 -m`; the second form is rejected). Short flags can be joined: `-dm` means `-d -m`.
 
 ```sh
-wgtui                              # Linux kernel, monitor only
-wgtui wg0                          # monitor a specific kernel interface
+wgtui                              # Linux kernel, read-only overview
+wgtui wg0                          # a specific kernel interface
+wgtui --status                     # print one reading and exit
+wgtui --json                       # the same as JSON, for scripts
 wgtui --manage                     # kernel manager
 wgtui --manage wg0                 # manage a specific kernel interface
 
@@ -67,26 +69,46 @@ wgtui --docker --container wg -c /path/to/config
 
 The program requests root through `sudo` when needed. Kernel mode never probes Docker. Docker mode never falls back to the host. The config directory is not guessed; supply `-c` if it cannot be resolved from the selected container's `/config` mount.
 
+`--status` and `--json` print the state once and exit, with no dashboard: a table, or JSON with the interface, the peers (status `online`, `idle`, `never` or `disabled`, last handshake, endpoint, allowed IPs, traffic) and the list of things that need attention. They only read, so they cannot be combined with `--manage`. Without a terminal, pass the interface name (and `--container NAME` for Docker): there is nobody to answer a question.
+
 ## Modes
 
-### Monitor (default)
+### Overview (default, read-only)
 
-Monitor is read-only: it reads WireGuard state and peer names, refreshes every two seconds, and displays peer details. Management hotkeys are not registered in this mode.
+The overview is for a quick look, not for monitoring: it reads WireGuard state and peer names, refreshes every two seconds, and keeps nothing on disk. Management hotkeys are not registered in this mode.
 
 What the screen shows:
 
 - **Server panel:** interface, port, online peers of all, MTU, fwmark (if set), total traffic, current speed and a graph of the last two minutes.
 - **Peer list:** status dot, name, current speed and the time since the last handshake.
 - **Details:** allowed IPs, endpoint (and how often it changed), handshake age and clock time, keepalive, time of the last traffic, download and upload speed with graphs, peak and average over the graph window (up to two minutes), totals, traffic since wgtui started, public key.
-- **Busiest now** and **Events** (wide windows only, from 80 columns): a ranking of the peers moving data right now, and the connections, idle peers and endpoint changes seen since wgtui started. They appear below the details when the window is tall enough and give the space back when it is not.
+- **Needs attention**, **Most traffic**, **Server details** and **Events** (wide windows only, from 80 columns). They share the space the details leave free and give it back when the window is smaller:
+  - *Needs attention* lists what is worth a look: peers that never connected, peers silent for more than 7 days, peers that the interface and the config disagree about (running but not in the config, so lost at restart; in the config but not running), and how many peers are disabled. When there is nothing, it says so.
+  - *Most traffic* ranks peers by all the traffic they have had.
+  - *Server details* shows the public key, the port, the subnet and how many of its addresses are used, the next free address, the config file and where the data comes from.
+  - *Events* shows connections, idle peers and endpoint changes seen since wgtui started. It appears only when there are some.
 
 Speeds, graphs, "last traffic" and "this session" are computed by wgtui from the kernel's counters while it runs. They are kept in memory only and start from zero each time wgtui is started, so "last traffic: none since wgtui started" means nothing moved while you were watching, not that the peer was never used.
 
-Keys: `↑↓` select, `/` search by name, key or address (Enter keeps the search, Esc clears it), `s` cycle the order (name, last seen, traffic), `q` quit.
+The first speeds appear after about half a second, not after two. Keys: `↑↓` select, `/` search by name, key or address (Enter keeps the search, Esc clears it), `s` cycle the order (name, last seen, traffic), `q` quit.
 
 ### Manager (`--manage`)
 
-Manager adds peer creation, enable/disable, delete, and QR display. Changes require explicit confirmation where applicable.
+Manager adds peer creation, enable/disable, delete, and QR display. Changes require explicit confirmation where applicable. Management is switched on only by the flag at launch; there is no key that turns it on inside the program.
+
+## What wgtui changes
+
+Without `--manage`, nothing: the overview and `--status` only read the interface, the config and the peer names. With `--manage`, only these actions change anything, each after you confirm it:
+
+| Action | Config file | Running interface | Routes | Other files |
+|--------|-------------|-------------------|--------|-------------|
+| Add peer | adds a `[Peer]` block | adds the peer | adds a route per allowed IP (not for `0.0.0.0/0`) | creates `peer_<name>/` (mode 0700) with the client config (0600) and `publickey-peer_<name>` |
+| Disable peer | comments the block out with `#off#` | removes the peer | removes routes no other enabled peer uses | none |
+| Enable peer | removes `#off#` | adds the peer | adds the routes | none |
+| Delete peer | removes the block | removes the peer | removes routes no other enabled peer uses | removes `peer_<name>/` (moved aside first, deleted at the end) |
+| Show QR | none | none | none | none; runs `qrencode` on the client config |
+
+Before each change the config is saved as `<config>.bak`, the file is locked while wgtui works, and if a step fails the earlier steps are undone. The running interface is changed through the kernel's WireGuard interface (the same one `wg` uses) and routes with `ip route`. wgtui does not restart the interface, change the firewall or touch any other file.
 
 ### Add peer wizard
 
@@ -108,7 +130,7 @@ Peer creation currently requires the linuxserver/wireguard config directory layo
 ## Limitations
 
 - Linux only. WireGuard in the kernel, or in a Docker container; Podman is not supported.
-- Creating peers needs the linuxserver/wireguard layout (`/config/wg_confs`, `peer_<name>`). Monitoring works with any WireGuard interface.
+- Creating peers needs the linuxserver/wireguard layout (`/config/wg_confs`, `peer_<name>`). The overview works with any WireGuard interface.
 - Speeds, graphs and events are measured while wgtui runs and are not saved.
 - In Docker mode, `-c` is taken as given: wgtui does not check that the directory belongs to the chosen container.
 - As root, wgtui finds `docker`, `nsenter`, `ip` and `qrencode` only in the system directories (`/usr/local/sbin`, `/usr/local/bin`, `/usr/sbin`, `/usr/bin`, `/sbin`, `/bin`, `/snap/bin`).
@@ -151,17 +173,20 @@ The server summary and the peer list are on the left, the selected peer's detail
 
 ## Keys
 
-| Key | Monitor | Manager |
+| Key | Overview | Manager |
 |-----|---------|---------|
 | ↑/↓, j/k | Select peer | Select peer |
 | PgUp/PgDn, g/G | Page / jump | Page / jump |
+| ? or h | Help | Help |
+| / | Search | Search |
+| s | Change the order | Change the order |
 | q | Quit | Quit |
 | a | — | Add peer wizard |
 | d | — | Enable/disable |
 | x | — | Delete |
 | c | — | Show QR |
 
-A peer is online (green) if its last handshake is under 3 minutes old, stale (yellow) if older, and never connected (grey) otherwise.
+A peer is online (green) if its last handshake is under 3 minutes old (WireGuard renews a live session about every 2 minutes), stale (yellow) if older, and never connected (grey) otherwise.
 
 ## Development
 

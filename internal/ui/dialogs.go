@@ -63,7 +63,10 @@ func (m Model) keyBar() string {
 		hints = []string{hint("a", "add"), hint("d", toggle), hint("x", "delete"), hint("c", "QR")}
 	}
 	hints = append(hints, hint("↑↓", "select"), hint("/", "search"), hint("s", "sort"))
-	quit := hint("q", "quit")
+	if m.helping {
+		return hint("↑↓", "scroll") + hint("esc", "close help") + hint("q", "close")
+	}
+	quit := hint("?", "help") + hint("q", "quit")
 	line := ""
 	for _, h := range hints {
 		if lipgloss.Width(line+h+quit) > m.width {

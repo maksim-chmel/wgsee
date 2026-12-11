@@ -109,51 +109,6 @@ func TestEventLinesAreReadableAndNewestFirst(t *testing.T) {
 	}
 }
 
-func TestBusiestRanking(t *testing.T) {
-	m := withTraffic(testModel(120, 30))
-	if got := strings.Join(m.topLines(60, 5), "\n"); !strings.Contains(got, "█") || !strings.Contains(got, "iphone") {
-		t.Fatalf("%q", got)
-	}
-	m.stats = stats{}
-	if got := m.topLines(60, 5); len(got) != 1 || !strings.Contains(got[0], "all quiet") {
-		t.Fatalf("%q", got)
-	}
-	// a disabled peer is not "busy"
-	m = withTraffic(testModel(120, 30))
-	for i := range m.all {
-		m.all[i].peer.Disabled = true
-	}
-	if got := m.topLines(60, 5); !strings.Contains(got[0], "all quiet") {
-		t.Fatalf("%q", got)
-	}
-}
-
-func TestExtraPanelsAppearOnlyWhereThereIsRoom(t *testing.T) {
-	cases := []struct {
-		w, h          int
-		busy, history bool
-	}{
-		{120, 44, true, true},
-		{120, 34, true, true},
-		{120, 28, false, true},           // room for the events only
-		{120, 20, false, false},          // the details take the whole column
-		{wideFrom - 1, 60, false, false}, // stacked: no extra panels
-		{minWidth, 40, false, false},
-	}
-	for _, c := range cases {
-		out := withTraffic(testModel(c.w, c.h)).View()
-		if got := strings.Contains(out, "Busiest now"); got != c.busy {
-			t.Errorf("%dx%d busiest: %v", c.w, c.h, got)
-		}
-		if got := strings.Contains(out, "Events"); got != c.history {
-			t.Errorf("%dx%d events: %v", c.w, c.h, got)
-		}
-		if !strings.Contains(out, "Public key") && c.w >= wideFrom && c.h >= 24 {
-			t.Errorf("%dx%d: the details lost lines to the extra panels", c.w, c.h)
-		}
-	}
-}
-
 func TestRoamedLineInDetails(t *testing.T) {
 	m := withTraffic(testModel(120, 40))
 	tr := m.stats.peers["keyAAAAAAAAAAAA"]
