@@ -29,3 +29,15 @@ nfpms:
 
 checksum:
   name_template: checksums.txt
+
+# Signs checksums.txt, which lists the archives and the .deb files. The
+# signature is created by the release workflow itself (keyless, no key to keep).
+signs:
+  - cmd: cosign
+    signature: "${artifact}.sigstore.json"
+    args:
+      - "sign-blob"
+      - "--bundle=${signature}"
+      - "${artifact}"
+      - "--yes"
+    artifacts: checksum

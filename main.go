@@ -26,6 +26,10 @@ const (
 	envSource = "WGTUI_SRC"
 )
 
+// trustedPath is where root looks for the programs wgtui runs. A Docker that is
+// installed elsewhere is not found, and wgtui says "docker CLI not found".
+const trustedPath = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin"
+
 const usageText = `wgtui - watch and manage WireGuard from the terminal
 
 Usage:
@@ -140,6 +144,10 @@ func main() {
 	if os.Geteuid() != 0 {
 		fatal(netns.Sudo())
 	}
+	// From here on wgtui is root and starts docker, nsenter, ip and qrencode by
+	// name. Look for them only where the system keeps them, never in a
+	// directory taken from the caller's environment.
+	os.Setenv("PATH", trustedPath)
 
 	dir := o.cfgDir
 	if o.docker {

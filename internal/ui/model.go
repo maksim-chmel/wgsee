@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net"
 	"net/netip"
 	"sort"
 	"strings"
@@ -51,6 +52,7 @@ type snapMsg struct {
 	names map[string]string
 	err   error
 	cfg   error // the server config exists but cannot be read
+	mtu   int   // 0 if unknown
 }
 
 // Model is the Bubble Tea model.
@@ -62,7 +64,12 @@ type Model struct {
 
 	snap   wg.Snapshot
 	names  map[string]string
-	rows   []row
+	all    []row // every peer, in the chosen order
+	rows   []row // the peers that match the search
+	stats  stats
+	mtu    int
+	sortBy sortMode
+	filter string // search text; empty shows everything
 	err    error
 	cfgErr error
 	// Warning is a standing notice about the environment, shown in the header.
@@ -71,6 +78,7 @@ type Model struct {
 	store       peers.Store
 	mode        inputMode
 	input, note string
+	searching   bool // keys go to the search box
 
 	cursor       int
 	offset       int
@@ -116,9 +124,13 @@ func (m Model) fetch() tea.Cmd {
 	return func() tea.Msg {
 		s, err := c.Snapshot(dev)
 		err = describe(dev, err)
+		mtu := 0
+		if ifc, e := net.InterfaceByName(dev); e == nil {
+			mtu = ifc.MTU
+		}
 		cfg, cfgErr := store.Load()
 		s.Peers = mergeConfig(s.Peers, cfg)
-		return snapMsg{snap: s, err: err, cfg: cfgErr, names: names.Merge(names.Load(dir), names.FromConf(cfg))}
+		return snapMsg{snap: s, err: err, cfg: cfgErr, mtu: mtu, names: names.Merge(names.Load(dir), names.FromConf(cfg))}
 	}
 }
 
@@ -175,6 +187,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.err, m.cfgErr = nil, msg.cfg
 		m.names = msg.names
 		m.snap = msg.snap
+		m.mtu = msg.mtu
+		m.stats = m.stats.observe(msg.snap)
 		m.rebuild()
 		if m.targetStale() {
 			name := m.target.display()
@@ -191,6 +205,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return m, nil
 		}
+		if m.searching {
+			return m.searchKey(msg)
+		}
 		if !isError(m.note) { // errors stay until esc or the next action
 			m.note = ""
 		}
@@ -198,6 +215,18 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			switch msg.String() {
 			case "esc":
 				m.note = ""
+				if m.filter != "" {
+					m.filter = ""
+					m.rebuild()
+				}
+			case "/":
+				m.searching = true
+				return m, nil
+			case "s":
+				m.sortBy = m.sortBy.next()
+				m.note = "sort " + m.sortBy.String()
+				m.rebuild()
+				return m, nil
 			case "a", "d", "x", "c":
 				m.note = ""
 				if !m.manage {
@@ -229,9 +258,10 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// rebuild recreates the sorted row list and keeps the selection stable.
+// rebuild recreates the ordered row list and the visible part of it, and
+// keeps the selection on the same peer.
 func (m *Model) rebuild() {
-	rows := make([]row, 0, len(m.snap.Peers))
+	all := make([]row, 0, len(m.snap.Peers))
 	for _, p := range m.snap.Peers {
 		st := statNever
 		if !p.Handshake.IsZero() {
@@ -240,14 +270,36 @@ func (m *Model) rebuild() {
 				st = statOnline
 			}
 		}
-		rows = append(rows, row{peer: p, name: m.names[p.PublicKey], stat: st})
+		all = append(all, row{peer: p, name: m.names[p.PublicKey], stat: st})
 	}
-	// by name: a fixed order, so rows never move under the cursor
-	sort.SliceStable(rows, func(i, j int) bool {
-		return strings.ToLower(rows[i].display()) < strings.ToLower(rows[j].display())
+	byName := func(a, b row) bool { return strings.ToLower(a.display()) < strings.ToLower(b.display()) }
+	// every order ends with the name, so equal rows never swap places between refreshes
+	sort.SliceStable(all, func(i, j int) bool {
+		a, b := all[i], all[j]
+		switch m.sortBy {
+		case sortSeen:
+			if !a.peer.Handshake.Equal(b.peer.Handshake) {
+				return a.peer.Handshake.After(b.peer.Handshake)
+			}
+		case sortTraffic:
+			if x, y := a.peer.RX+a.peer.TX, b.peer.RX+b.peer.TX; x != y {
+				return x > y
+			}
+		}
+		return byName(a, b)
 	})
-	m.rows = rows
-	for i, r := range rows {
+	m.all = all
+	m.rows = all
+	if q := strings.ToLower(strings.TrimSpace(m.filter)); q != "" {
+		m.rows = nil
+		for _, r := range all {
+			hay := strings.ToLower(r.display() + " " + r.peer.PublicKey + " " + strings.Join(r.peer.AllowedIPs, " "))
+			if strings.Contains(hay, q) {
+				m.rows = append(m.rows, r)
+			}
+		}
+	}
+	for i, r := range m.rows {
 		if r.peer.PublicKey == m.sel {
 			m.cursor = i
 			break
@@ -257,6 +309,22 @@ func (m *Model) rebuild() {
 	if len(m.rows) > 0 {
 		m.sel = m.rows[m.cursor].peer.PublicKey
 	}
+}
+
+// searchKey edits the search text. Nothing typed here can reach a peer.
+func (m Model) searchKey(k tea.KeyMsg) (Model, tea.Cmd) {
+	switch k.String() {
+	case "ctrl+c":
+		return m, tea.Quit
+	case "esc":
+		m.searching, m.filter = false, ""
+	case "enter":
+		m.searching = false
+	default:
+		m.filter = typeKey(m.filter, k, maxName)
+	}
+	m.rebuild()
+	return m, nil
 }
 
 func (m *Model) move(delta int) { m.moveTo(m.cursor + delta) }

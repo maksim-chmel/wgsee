@@ -147,14 +147,14 @@ func TestViewEmptyAndError(t *testing.T) {
 
 func TestServerPanel(t *testing.T) {
 	m := testModel(120, 24)
-	h := strings.Join(m.serverLines(), "\n")
+	h := strings.Join(m.serverLines(40), "\n")
 	for _, want := range []string{"wg0", "51820", "serverKE", "1 online", "of 3"} {
 		if !strings.Contains(h, want) {
 			t.Errorf("server panel lacks %q:\n%s", want, h)
 		}
 	}
 	m.source = "docker: wireguard"
-	if h = strings.Join(m.serverLines(), "\n"); !strings.Contains(h, "docker: wireguard") {
+	if h = strings.Join(m.serverLines(40), "\n"); !strings.Contains(h, "docker: wireguard") {
 		t.Errorf("container missing:\n%s", h)
 	}
 }
