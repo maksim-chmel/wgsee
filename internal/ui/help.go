@@ -25,6 +25,7 @@ func (m Model) helpSections() []helpSection {
 		{"PgUp PgDn", "page up and down"},
 		{"g  G", "first and last peer"},
 		{"/", "search by name, key or address (Enter keeps it, Esc clears it)"},
+		{"f", "show only the peers that need attention (f again shows all; Esc clears this and the search)"},
 		{"s", "change the order: name, last seen, traffic"},
 		{"? h", "this help"},
 		{"q", "quit"},

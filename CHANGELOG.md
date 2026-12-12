@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0
+
+- `--check`: like `--status`, and the exit status says whether anything is wrong, for scripts and cron. 0 no warnings, 1 warnings, 2 WireGuard could not be read. Notes are not warnings. It only reads, so it cannot be combined with `--manage`.
+- `f` in the dashboard lists only the peers that a line of "needs attention" is about.
+- The `.deb` installs a manual: `man wgsee`.
+- Every archive has an SBOM. It is listed in the signed `checksums.txt`.
+- The repository checks its own dependencies and code: Dependabot for Go modules and GitHub Actions, CodeQL.
+- The project moved to the see-tools organisation. Releases up to 0.2.0 were signed while it was at `maksim-chmel/wgsee`: to verify them, use that path in `--certificate-identity`.
+
 ## 0.2.0
 
 - Renamed from wgtui to wgsee: the command, the package and the repository.

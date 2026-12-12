@@ -50,7 +50,7 @@ func TestOverviewNeverWritesAnything(t *testing.T) {
 
 	m := testModel(120, 40)
 	m.store.Dir = dir
-	keys := []string{"?", "h", "pgdown", "esc", "a", "d", "x", "c", "y", "n", "enter", "esc", "D", "e", "r", "y", "Y", "delete", "s", "/", "i", "enter", "esc", "down", "up", "q"}
+	keys := []string{"?", "h", "pgdown", "esc", "a", "d", "x", "c", "y", "n", "enter", "esc", "D", "e", "r", "y", "Y", "delete", "f", "s", "/", "i", "enter", "esc", "down", "up", "q"}
 	for round := 0; round < 3; round++ {
 		for _, k := range keys {
 			next, cmd := m.Update(key(k))

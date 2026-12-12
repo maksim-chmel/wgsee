@@ -1,0 +1,143 @@
+.TH WGSEE 1 "December 2026" "wgsee" "User Commands"
+.SH NAME
+wgsee \- see your WireGuard server at a glance
+.SH SYNOPSIS
+.B wgsee
+[\fIflags\fR] [\fIinterface\fR]
+.SH DESCRIPTION
+.B wgsee
+is a terminal dashboard for a WireGuard server, on the host or in a Docker container.
+It shows who is connected, how much each peer transfers, the server's details
+and what needs attention.
+.PP
+By default it only reads.
+It changes nothing unless it was started with \fB\-\-manage\fR;
+there is no way to switch that on from inside the program.
+It needs root, and asks for it through
+.BR sudo (8)
+when it does not have it.
+.PP
+.I interface
+is the WireGuard interface, for example wg0.
+It is only needed when there are several.
+Flags go before the interface name.
+.SH OPTIONS
+.TP
+.BR \-d ", " \-\-docker
+WireGuard runs in a Docker container: pick it from a list.
+.TP
+.BI \-\-container " NAME"
+The name of the container, instead of the list (needs \fB\-d\fR).
+.TP
+.BI \-c " DIR"
+The configuration directory, in the linuxserver/wireguard layout.
+With \fB\-d\fR it is found from the \fI/config\fR mount of the container.
+.TP
+.BR \-m ", " \-\-manage
+Allow adding, disabling, enabling and deleting peers, and showing a QR code.
+Every change is confirmed first.
+\fB\-dm\fR means \fB\-d \-m\fR.
+.TP
+.B \-\-status
+Print one reading and exit, without the dashboard.
+It only reads.
+.TP
+.B \-\-json
+The same as JSON, for scripts (implies \fB\-\-status\fR).
+.TP
+.B \-\-check
+Like \fB\-\-status\fR, and the exit status tells whether anything is wrong.
+See EXIT STATUS.
+.TP
+.B \-\-version
+Print the version and exit.
+.TP
+.BR \-h ", " \-\-help
+Show the help.
+.PP
+\fB\-\-status\fR, \fB\-\-json\fR and \fB\-\-check\fR cannot be combined with \fB\-\-manage\fR.
+Without a terminal, name the interface (and the container with \fB\-\-container\fR):
+nobody is there to answer a question.
+.SH KEYS
+In the dashboard:
+.TP
+.B "Up, Down, j, k, PgUp, PgDn, g, G"
+Select a peer.
+.TP
+.B /
+Search by name, key or address.
+Enter keeps the search, Esc clears it.
+.TP
+.B f
+Show only the peers that a line of "needs attention" is about.
+Pressing it again shows all peers.
+Esc clears this filter and the search.
+.TP
+.B s
+Change the order: name, last seen, traffic.
+.TP
+.B "? or h"
+Help.
+.TP
+.B q
+Quit.
+.PP
+With \fB\-\-manage\fR also:
+.B a
+adds a peer,
+.B d
+disables or enables the selected peer,
+.B x
+deletes it (you type its name to confirm) and
+.B c
+shows its QR code (needs qrencode).
+.SH EXIT STATUS
+Without \fB\-\-check\fR:
+.TP
+.B 0
+Success.
+.TP
+.B 1
+Error, for example WireGuard cannot be read.
+.TP
+.B 2
+Wrong command line.
+.PP
+With \fB\-\-check\fR:
+.TP
+.B 0
+No warnings.
+Notes, such as a peer that has not connected yet, are not warnings.
+.TP
+.B 1
+There are warnings: a peer silent for more than 7 days,
+or the interface and the configuration disagree about the peers.
+.TP
+.B 2
+WireGuard could not be read, or the command line is wrong.
+.PP
+\fB\-\-status\fR and \fB\-\-json\fR alone exit with 0 when they could read WireGuard.
+.SH EXAMPLES
+.TP
+.B sudo wgsee
+Look at WireGuard on this machine.
+.TP
+.B sudo wgsee \-d
+WireGuard in Docker: pick the container.
+.TP
+.B sudo wgsee \-dm
+The same, and allow changes to the peers.
+.TP
+.B sudo wgsee \-\-check wg0 >/dev/null || echo "wireguard needs a look"
+In a cron job or a script.
+.TP
+.B sudo wgsee \-\-json | jq \-r \(aq.attention[]\(aq
+The lines of "needs attention" as text.
+.SH SEE ALSO
+.BR wg (8),
+.BR docker (1)
+.PP
+Documentation and source: https://github.com/see-tools/wgsee
+.SH TRADEMARKS
+WireGuard is a registered trademark of Jason A. Donenfeld.
+wgsee is an independent project and is not affiliated with or endorsed by him or the WireGuard project.

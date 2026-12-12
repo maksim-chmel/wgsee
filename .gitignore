@@ -1,5 +1,9 @@
 /wgsee
 /wgsee-linux
+/wgtui
 /dist/
 cover.out
 .DS_Store
+
+# made by goreleaser from man/wgsee.1
+man/*.gz

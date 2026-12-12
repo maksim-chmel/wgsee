@@ -12,21 +12,36 @@ import (
 )
 
 // Status prints one reading of the interface and returns: a table, or JSON for
-// scripts. It reads exactly what the dashboard reads and changes nothing.
-func Status(c *wg.Client, dev, cfgDir, source string, asJSON bool, w io.Writer) error {
+// scripts. It reads exactly what the dashboard reads and changes nothing. It
+// returns the number of warnings among the things that need attention.
+func Status(c *wg.Client, dev, cfgDir, source string, asJSON bool, w io.Writer) (int, error) {
 	m := New(c, dev, cfgDir, source)
 	msg, ok := m.fetch()().(snapMsg)
 	if !ok {
-		return fmt.Errorf("unexpected reading of %s", dev)
+		return 0, fmt.Errorf("unexpected reading of %s", dev)
 	}
 	if msg.err != nil {
-		return msg.err
+		return 0, msg.err
 	}
 	m.applySnapshot(msg)
+	var err error
 	if asJSON {
-		return m.writeJSON(w)
+		err = m.writeJSON(w)
+	} else {
+		err = m.writeTable(w)
 	}
-	return m.writeTable(w)
+	return m.attentionWarnings(), err
+}
+
+// attentionWarnings counts the lines of "needs attention" that are warnings, not notes.
+func (m Model) attentionWarnings() int {
+	n := 0
+	for _, x := range m.attention() {
+		if x.warn {
+			n++
+		}
+	}
+	return n
 }
 
 func (m Model) online() int {

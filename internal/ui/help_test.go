@@ -46,7 +46,7 @@ func TestHelpIgnoresEveryOtherKey(t *testing.T) {
 	m.manage = true
 	m, _ = press(m, "?")
 	before := m.cursor
-	for _, k := range []string{"a", "d", "x", "c", "y", "s", "/", "tab", "z"} {
+	for _, k := range []string{"a", "d", "x", "c", "y", "f", "s", "/", "tab", "z"} {
 		next, cmd := press(m, k)
 		if !next.helping || next.mode != modeList || next.searching || next.cursor != before || next.sortBy != m.sortBy || cmd != nil && isQuit(cmd) {
 			t.Fatalf("%q reached the list behind the help", k)

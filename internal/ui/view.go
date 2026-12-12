@@ -280,12 +280,15 @@ func (m Model) serverLines(width int) []string {
 }
 
 func (m Model) listTitle() string {
-	if len(m.rows) == 0 && m.filter == "" {
+	if len(m.rows) == 0 && m.filter == "" && !m.flagged {
 		return "Peers"
 	}
 	title := fmt.Sprintf("Peers %d/%d", m.cursor+1, len(m.rows))
-	if m.filter != "" {
+	if m.filter != "" || m.flagged {
 		title = fmt.Sprintf("Peers %d of %d", len(m.rows), len(m.all))
+	}
+	if m.flagged {
+		title += " · needs attention"
 	}
 	if m.sortBy != sortName {
 		title += " · " + m.sortBy.String()
@@ -320,6 +323,9 @@ func (m Model) age(r row) string {
 func (m Model) listLines(width int) []string {
 	if len(m.rows) == 0 && m.filter != "" {
 		return []string{styleDim.Render(truncate(" No peer matches "+printable(m.filter), width)), styleDim.Render(" esc clears the search")}
+	}
+	if len(m.rows) == 0 && m.flagged && len(m.all) > 0 {
+		return []string{" " + styleGood.Render("✓ no peer needs attention"), styleDim.Render(" f shows all peers")}
 	}
 	if len(m.rows) == 0 {
 		lines := []string{styleDim.Render(" No peers on " + m.dev)}

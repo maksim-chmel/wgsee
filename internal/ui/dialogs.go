@@ -62,7 +62,7 @@ func (m Model) keyBar() string {
 		}
 		hints = []string{hint("a", "add"), hint("d", toggle), hint("x", "delete"), hint("c", "QR")}
 	}
-	hints = append(hints, hint("↑↓", "select"), hint("/", "search"), hint("s", "sort"))
+	hints = append(hints, hint("↑↓", "select"), hint("/", "search"), hint("f", "attention"), hint("s", "sort"))
 	if m.helping {
 		return hint("↑↓", "scroll") + hint("esc", "close help") + hint("q", "close")
 	}

@@ -29,7 +29,7 @@ A Linux terminal UI that shows who is connected, how much each peer transfers an
 | What needs a look? | Peers that never connected or have been silent for over 7 days, and peers that the interface and the config disagree about |
 | Is WireGuard in Docker? | `wgsee -d`: pick the container from a list; wgsee never picks one for you |
 | Can I add or remove peers? | Yes, but only if you start it with `-m`. Every change is listed below, confirmed, and the config is saved as `.bak` first |
-| Can I use it in a script? | `--status` for a table, `--json` for scripts and cron |
+| Can I use it in a script? | `--status` for a table, `--json` for scripts, `--check` for cron: the exit status says if anything is wrong |
 
 ## Quick start
 
@@ -67,6 +67,8 @@ On Debian and Ubuntu you can use the `.deb` from the [Releases](https://github.c
 sudo apt install ./wgsee_<version>_amd64.deb
 ```
 
+The `.deb` also installs the manual: `man wgsee`.
+
 Release files can be checked, see [Verifying a download](#verifying-a-download).
 
 Or build from source (Go version specified in `go.mod`):
@@ -85,6 +87,7 @@ wgsee                              # Linux kernel, read-only overview
 wgsee wg0                          # a specific kernel interface
 wgsee --status                     # print one reading and exit
 wgsee --json                       # the same as JSON, for scripts
+wgsee --check >/dev/null           # exit status 0 if there are no warnings, 1 if there are
 wgsee --manage                     # kernel manager
 wgsee --manage wg0                 # manage a specific kernel interface
 
@@ -103,6 +106,23 @@ wgsee --docker --container wg -c /path/to/config
 The program requests root through `sudo` when needed. Kernel mode never probes Docker. Docker mode never falls back to the host. The config directory is not guessed; supply `-c` if it cannot be resolved from the selected container's `/config` mount.
 
 `--status` and `--json` print the state once and exit, with no dashboard: a table, or JSON with the interface, the peers (status `online`, `idle`, `never` or `disabled`, last handshake, endpoint, allowed IPs, traffic) and the list of things that need attention. They only read, so they cannot be combined with `--manage`. Without a terminal, pass the interface name (and `--container NAME` for Docker): there is nobody to answer a question.
+
+### In a script or cron
+
+`--check` is `--status` with an exit status that says whether anything is wrong:
+
+| Exit status | Meaning |
+| --- | --- |
+| 0 | no warnings (notes, such as a peer that has not connected yet, are not warnings) |
+| 1 | there are warnings: a peer silent for more than 7 days, or the interface and the config disagree about the peers |
+| 2 | WireGuard could not be read, or the command line is wrong |
+
+```sh
+# nightly: mail the report only when there is something to say
+sudo wgsee --check wg0 > /tmp/wgsee.txt || mail -s "wireguard on $(hostname)" you@example.com < /tmp/wgsee.txt
+```
+
+It prints the same table as `--status` (`--check --json` prints the JSON), so redirect the output to `/dev/null` when only the exit status matters. It needs root like the rest of wgsee, so run it from root's crontab or with `sudo`. wgsee keeps nothing between runs and sends nothing itself; what to do with the result is up to your script.
 
 ## Modes
 
@@ -123,7 +143,7 @@ What the screen shows:
 
 Speeds, graphs, "last traffic" and "this session" are computed by wgsee from the kernel's counters while it runs. They are kept in memory only and start from zero each time wgsee is started, so "last traffic: none since wgsee started" means nothing moved while you were watching, not that the peer was never used.
 
-The first speeds appear after about half a second, not after two. Keys: `↑↓` select, `/` search by name, key or address (Enter keeps the search, Esc clears it), `s` cycle the order (name, last seen, traffic), `q` quit.
+The first speeds appear after about half a second, not after two. Keys: `↑↓` select, `/` search by name, key or address (Enter keeps the search, Esc clears it), `f` show only the peers that need attention (again: all; Esc clears it), `s` cycle the order (name, last seen, traffic), `q` quit.
 
 ### Manager (`--manage`)
 
@@ -182,7 +202,7 @@ cosign verify-blob \
 sha256sum --check --ignore-missing checksums.txt
 ```
 
-Use the tag of the release you downloaded in place of `v0.1.0`. `apt` does not check a `.deb` installed from a file, so this is the check that covers it.
+Use the tag of the release you downloaded in place of `v0.1.0`. `apt` does not check a `.deb` installed from a file, so this is the check that covers it. Releases up to 0.2.0 were signed while the project was at `maksim-chmel/wgsee`: for those, use that path in `--certificate-identity`.
 
 ## Protection against mistakes
 
@@ -212,6 +232,7 @@ The server summary and the peer list are on the left, the selected peer's detail
 | PgUp/PgDn, g/G | Page / jump | Page / jump |
 | ? or h | Help | Help |
 | / | Search | Search |
+| f | Only peers that need attention | Only peers that need attention |
 | s | Change the order | Change the order |
 | q | Quit | Quit |
 | a | — | Add peer wizard |

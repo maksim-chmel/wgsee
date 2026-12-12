@@ -17,6 +17,7 @@ const staleAfter = 7 * 24 * time.Hour
 type notice struct {
 	text string
 	warn bool
+	peer string // public key of the peer the line is about; "" when it is about several or none
 }
 
 // attention lists what a quick look should not miss. It uses one snapshot and
@@ -36,9 +37,9 @@ func (m Model) attention() []notice {
 		live[r.peer.PublicKey] = true
 		switch {
 		case r.stat == statNever:
-			out = append(out, notice{r.display() + " has never connected", false})
+			out = append(out, notice{r.display() + " has never connected", false, r.peer.PublicKey})
 		case m.snap.At.Sub(r.peer.Handshake) > staleAfter:
-			out = append(out, notice{r.display() + ": no handshake for " + ageString(m.snap.At.Sub(r.peer.Handshake)), true})
+			out = append(out, notice{r.display() + ": no handshake for " + ageString(m.snap.At.Sub(r.peer.Handshake)), true, r.peer.PublicKey})
 		}
 	}
 	if m.cfgKnown { // the config and the interface should say the same
@@ -48,7 +49,7 @@ func (m Model) attention() []notice {
 		}
 		for _, r := range m.all {
 			if !r.peer.Disabled && !inConfig[r.peer.PublicKey] {
-				out = append(out, notice{r.display() + " is running but not in the config: it is lost when the interface restarts", true})
+				out = append(out, notice{r.display() + " is running but not in the config: it is lost when the interface restarts", true, r.peer.PublicKey})
 			}
 		}
 		for _, p := range m.cfgPeers {
@@ -57,7 +58,7 @@ func (m Model) attention() []notice {
 				if name == "" {
 					name = shortKey(p.Key)
 				}
-				out = append(out, notice{printable(name) + " is in the config but not running", true})
+				out = append(out, notice{printable(name) + " is in the config but not running", true, p.Key})
 			}
 		}
 	}
@@ -66,7 +67,7 @@ func (m Model) attention() []notice {
 		if disabled == 1 {
 			word = "peer is"
 		}
-		out = append(out, notice{fmt.Sprintf("%d %s disabled", disabled, word), false})
+		out = append(out, notice{fmt.Sprintf("%d %s disabled", disabled, word), false, ""})
 	}
 	return out
 }

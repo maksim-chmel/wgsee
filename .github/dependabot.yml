@@ -1,0 +1,15 @@
+version: 2
+updates:
+  # Go modules: go.mod and go.sum are read by the release build, so they are
+  # kept current. Each update is a pull request that has to pass the CI.
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  # The actions used by the workflows.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"os"
 	"reflect"
 	"strings"
 	"testing"
@@ -128,7 +129,7 @@ func TestHelpExamplesWork(t *testing.T) {
 		}
 		n++
 	}
-	if n != 4 {
+	if n != 5 {
 		t.Fatalf("found %d examples", n)
 	}
 }
@@ -166,5 +167,61 @@ func TestStatusFlags(t *testing.T) {
 	}
 	if o, err = parseArgs(nil); err != nil || o.status {
 		t.Fatalf("the dashboard is the default: %+v %v", o, err)
+	}
+}
+
+func TestCheckFlag(t *testing.T) {
+	o, err := parseArgs([]string{"--check", "wg0"})
+	if err != nil || !o.check || !o.status || o.json || o.dev != "wg0" {
+		t.Fatalf("--check is a --status with an exit status: %+v %v", o, err)
+	}
+	if o, err = parseArgs([]string{"--check", "--json", "-d", "--container", "wg"}); err != nil || !o.check || !o.json || !o.docker {
+		t.Fatalf("%+v %v", o, err)
+	}
+	if _, err = parseArgs([]string{"--check", "--manage"}); err == nil {
+		t.Fatal("--check only reads: it cannot be combined with --manage")
+	}
+	for _, want := range []string{"0 no warnings", "1 warnings", "2 it could not read"} {
+		if !strings.Contains(usageText, want) {
+			t.Errorf("the help must explain the exit status of --check: %q", want)
+		}
+	}
+	for _, l := range strings.Split(usageText, "\n") {
+		if len(l) > 90 {
+			t.Errorf("help line is too long: %q", l)
+		}
+	}
+}
+
+// The man page is written by hand too: every flag and key must be in it.
+func TestManPageMentionsEveryFlag(t *testing.T) {
+	raw, err := os.ReadFile("man/wgsee.1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := strings.ReplaceAll(string(raw), `\-`, "-")
+	var o options
+	newFlagSet(&o).VisitAll(func(f *flag.Flag) {
+		want := "--" + f.Name
+		if len(f.Name) == 1 {
+			want = "-" + f.Name
+		}
+		if !strings.Contains(page, want) {
+			t.Errorf("%s is not in the man page", want)
+		}
+	})
+	lines := strings.Split(string(raw), "\n")
+	hasLine := func(want string) bool {
+		for _, l := range lines {
+			if l == want {
+				return true
+			}
+		}
+		return false
+	}
+	for _, sec := range []string{".B f", ".SH EXIT STATUS", ".SH TRADEMARKS"} {
+		if !hasLine(sec) {
+			t.Errorf("the man page lacks %q", sec)
+		}
 	}
 }

@@ -71,16 +71,17 @@ type Model struct {
 	cfgDir string
 	source string // e.g. "docker: wireguard"; empty for the host
 
-	snap   wg.Snapshot
-	names  map[string]string
-	all    []row // every peer, in the chosen order
-	rows   []row // the peers that match the search
-	stats  stats
-	mtu    int
-	sortBy sortMode
-	filter string // search text; empty shows everything
-	err    error
-	cfgErr error
+	snap    wg.Snapshot
+	names   map[string]string
+	all     []row // every peer, in the chosen order
+	rows    []row // the peers that match the search
+	stats   stats
+	mtu     int
+	sortBy  sortMode
+	filter  string // search text; empty shows everything
+	flagged bool   // list only the peers that a line of "needs attention" is about
+	err     error
+	cfgErr  error
 	// what the server config says, for comparing with the live interface
 	cfgPeers []conf.Peer
 	cfgKnown bool
@@ -242,10 +243,18 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			switch msg.String() {
 			case "esc":
 				m.note = ""
-				if m.filter != "" {
-					m.filter = ""
+				if m.filter != "" || m.flagged {
+					m.filter, m.flagged = "", false
 					m.rebuild()
 				}
+			case "f":
+				m.flagged = !m.flagged
+				m.note = "showing all peers"
+				if m.flagged {
+					m.note = "showing only peers that need attention (f shows all again)"
+				}
+				m.rebuild()
+				return m, nil
 			case "/":
 				m.searching = true
 				return m, nil
@@ -328,9 +337,24 @@ func (m *Model) rebuild() {
 	})
 	m.all = all
 	m.rows = all
-	if q := strings.ToLower(strings.TrimSpace(m.filter)); q != "" {
+	if m.flagged {
+		about := map[string]bool{}
+		for _, n := range m.attention() {
+			if n.peer != "" {
+				about[n.peer] = true
+			}
+		}
 		m.rows = nil
 		for _, r := range all {
+			if about[r.peer.PublicKey] {
+				m.rows = append(m.rows, r)
+			}
+		}
+	}
+	if q := strings.ToLower(strings.TrimSpace(m.filter)); q != "" {
+		base := m.rows
+		m.rows = nil
+		for _, r := range base {
 			hay := strings.ToLower(r.display() + " " + r.peer.PublicKey + " " + strings.Join(r.peer.AllowedIPs, " "))
 			if strings.Contains(hay, q) {
 				m.rows = append(m.rows, r)

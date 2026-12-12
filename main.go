@@ -41,6 +41,7 @@ Examples:
   wgsee -d        look at WireGuard in a Docker container (you pick it from a list)
   wgsee -d -m     the same, and allow adding, disabling and deleting peers
   wgsee --status  print one reading and exit (--json for scripts)
+  wgsee --check   for cron and scripts: the exit status says if all is well
 
 Where WireGuard runs:
   -d, --docker       in a Docker container; wgsee shows a list to choose from
@@ -54,6 +55,8 @@ What wgsee does:
                      (-dm means -d -m); there is no way to switch it on later
       --status       prints the state once and exits, without the dashboard
       --json         the same as JSON for scripts (implies --status)
+      --check        --status, and the exit status tells: 0 no warnings, 1 warnings,
+                     2 it could not read WireGuard (notes are not warnings)
 
 Other:
   -h, --help         show this help
@@ -64,7 +67,7 @@ In the dashboard, press ? for the keys and what the panels mean.
 Notes:
   Flags go before the interface name: wgsee -m wg0
   With several interfaces the dashboard asks which one; a script must name it.
-  Exit status: 0 success, 1 error, 2 wrong command line.
+  Exit status: 0 success, 1 error, 2 wrong command line. With --check see above.
   Documentation: https://github.com/see-tools/wgsee#readme
 `
 
@@ -72,7 +75,7 @@ Notes:
 type options struct {
 	cfgDir, container, dev string
 	docker, manage         bool
-	status, json           bool
+	status, json, check    bool
 	version                bool
 }
 
@@ -87,6 +90,7 @@ func newFlagSet(o *options) *flag.FlagSet {
 	fs.BoolVar(&o.manage, "m", false, "") // short name of --manage
 	fs.BoolVar(&o.status, "status", false, "")
 	fs.BoolVar(&o.json, "json", false, "")
+	fs.BoolVar(&o.check, "check", false, "")
 	fs.BoolVar(&o.version, "version", false, "")
 	return fs
 }
@@ -101,10 +105,10 @@ func parseArgs(args []string) (options, error) {
 	if err := fs.Parse(args); err != nil {
 		return o, err
 	}
-	o.status = o.status || o.json
+	o.status = o.status || o.json || o.check
 	switch {
 	case o.status && o.manage:
-		return o, errors.New("--status and --json only read; they cannot be combined with --manage")
+		return o, errors.New("--status, --json and --check only read; they cannot be combined with --manage")
 	case fs.NArg() > 1:
 		return o, fmt.Errorf("unexpected argument %q: flags go before the interface name, e.g. wgsee -m wg0", fs.Arg(1))
 	case o.container != "" && !o.docker:
@@ -160,6 +164,9 @@ func main() {
 		fmt.Println("wgsee", version)
 		return
 	}
+	if o.check {
+		failCode = 2 // for a script "could not read" must differ from "warnings" (1)
+	}
 	if runtime.GOOS != "linux" {
 		fatal(errors.New("wgsee supports Linux only"))
 	}
@@ -193,7 +200,11 @@ func main() {
 		}
 		if o.json {
 			args = append(args, "--json")
-		} else if o.status {
+		}
+		if o.check {
+			args = append(args, "--check")
+		}
+		if o.status && !o.json && !o.check {
 			args = append(args, "--status")
 		}
 		if o.dev != "" {
@@ -261,8 +272,12 @@ func run(o options, dir, source string) {
 		}
 	}
 	if o.status {
-		if err := ui.Status(client, dev, dir, source, o.json, os.Stdout); err != nil {
+		warns, err := ui.Status(client, dev, dir, source, o.json, os.Stdout)
+		if err != nil {
 			fatal(err)
+		}
+		if o.check && warns > 0 {
+			os.Exit(1)
 		}
 		return
 	}
@@ -304,10 +319,13 @@ func chooseDevice(c *wg.Client, source string, script bool) (string, error) {
 	return names[i], nil
 }
 
+// failCode is the exit status of an error: 1, and 2 with --check.
+var failCode = 1
+
 func fatal(err error) {
 	if err == nil {
 		err = errors.New("unexpected exit")
 	}
 	fmt.Fprintln(os.Stderr, "wgsee:", err)
-	os.Exit(1)
+	os.Exit(failCode)
 }
