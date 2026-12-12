@@ -1,16 +1,36 @@
-[![ci](https://github.com/maksim-chmel/wgsee/actions/workflows/ci.yml/badge.svg)](https://github.com/maksim-chmel/wgsee/actions/workflows/ci.yml)
-[![release](https://img.shields.io/github/v/release/maksim-chmel/wgsee)](https://github.com/maksim-chmel/wgsee/releases)
-[![license](https://img.shields.io/github/license/maksim-chmel/wgsee)](LICENSE)
-[![go](https://img.shields.io/github/go-mod/go-version/maksim-chmel/wgsee)](go.mod)
-![platform](https://img.shields.io/badge/platform-linux-blue)
-
+<div align="center">
 
 # wgsee
 
 **See your WireGuard server at a glance. Nothing changes unless you say so.**
 
+[![CI](https://github.com/maksim-chmel/wgsee/actions/workflows/ci.yml/badge.svg)](https://github.com/maksim-chmel/wgsee/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/maksim-chmel/wgsee?sort=semver&color=7C5CE0)](https://github.com/maksim-chmel/wgsee/releases)
+[![License: MIT](https://img.shields.io/github/license/maksim-chmel/wgsee?color=7C5CE0)](LICENSE)
+[![Go version](https://img.shields.io/github/go-mod-go-version/maksim-chmel/wgsee?color=7C5CE0)](go.mod)
+![Platform: Linux](https://img.shields.io/badge/platform-linux-7C5CE0)
+![Default mode: read-only](https://img.shields.io/badge/default-read--only-7C5CE0)
+[![Signed releases](https://img.shields.io/badge/releases-signed%20with%20cosign-7C5CE0)](#verifying-a-download)
+
+[Quick start](#quick-start) · [Principles](#principles) · [Install](#install) · [Usage](#usage) · [Modes](#modes) · [What wgsee changes](#what-wgsee-changes) · [Limitations](#limitations)
+
+<img src="docs/demo.gif" alt="wgsee: a list of peers with their speeds, the selected peer's details, what needs attention, the peers with the most traffic and the server details" width="860">
+
+</div>
+
 A Linux terminal UI that shows who is connected, how much each peer transfers and what needs attention. It only reads, unless you start it with `--manage`.
-![wgsee in a terminal: peers, speeds, what needs attention, help](docs/demo.gif)
+
+## At a glance
+
+| You want to know | wgsee shows |
+| --- | --- |
+| Who is connected right now? | A peer list with a status dot, current speed and the time since the last handshake |
+| Who uses the most traffic? | Totals, current speed with graphs, peak and average, and a ranking of the peers |
+| What needs a look? | Peers that never connected or have been silent for over 7 days, and peers that the interface and the config disagree about |
+| Is WireGuard in Docker? | `wgsee -d`: pick the container from a list; wgsee never picks one for you |
+| Can I add or remove peers? | Yes, but only if you start it with `-m`. Every change is listed below, confirmed, and the config is saved as `.bak` first |
+| Can I use it in a script? | `--status` for a table, `--json` for scripts and cron |
+
 ## Quick start
 
 ```sh
@@ -214,4 +234,8 @@ Peer changes are tested against a fake kernel interface and temporary configurat
 
 ## License
 
-MIT
+[MIT](LICENSE)
+
+---
+
+WireGuard is a registered trademark of Jason A. Donenfeld. wgsee is an independent project and is not affiliated with or endorsed by him or the WireGuard project.
