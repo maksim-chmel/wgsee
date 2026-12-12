@@ -21,7 +21,7 @@ jobs:
       - run: go test ./...
       - uses: sigstore/cosign-installer@v3
       - uses: anchore/sbom-action/download-syft@v0 # for the SBOMs (sboms: in .goreleaser.yaml)
-      - uses: goreleaser/goreleaser-action@v6
+      - uses: goreleaser/goreleaser-action@v7
         with:
           distribution: goreleaser
           version: "~> v2"
