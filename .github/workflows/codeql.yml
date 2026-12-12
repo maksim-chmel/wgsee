@@ -18,7 +18,7 @@ jobs:
       security-events: write # to show the results under Security > Code scanning
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
       - uses: github/codeql-action/init@v4
