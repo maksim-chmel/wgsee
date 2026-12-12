@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/maksim-chmel/wgsee/internal/conf"
+	"github.com/see-tools/wgsee/internal/conf"
 )
 
 func mkpeer(t *testing.T, root, folder, key string) {

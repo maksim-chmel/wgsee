@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/maksim-chmel/wgsee/internal/wg"
+	"github.com/see-tools/wgsee/internal/wg"
 )
 
 // snapshotTree describes every file under dir: name, mode, size, time, content.

@@ -11,8 +11,8 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/maksim-chmel/wgsee/internal/conf"
-	"github.com/maksim-chmel/wgsee/internal/wg"
+	"github.com/see-tools/wgsee/internal/conf"
+	"github.com/see-tools/wgsee/internal/wg"
 )
 
 func testModel(width, height int) Model {

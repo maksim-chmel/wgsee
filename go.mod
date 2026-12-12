@@ -1,4 +1,4 @@
-module github.com/maksim-chmel/wgsee
+module github.com/see-tools/wgsee
 
 go 1.24.2
 

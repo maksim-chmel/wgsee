@@ -14,7 +14,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/maksim-chmel/wgsee/internal/conf"
+	"github.com/see-tools/wgsee/internal/conf"
 )
 
 // Load returns a map of public key -> peer name from the config directory.

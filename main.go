@@ -15,9 +15,9 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/maksim-chmel/wgsee/internal/netns"
-	"github.com/maksim-chmel/wgsee/internal/ui"
-	"github.com/maksim-chmel/wgsee/internal/wg"
+	"github.com/see-tools/wgsee/internal/netns"
+	"github.com/see-tools/wgsee/internal/ui"
+	"github.com/see-tools/wgsee/internal/wg"
 )
 
 var version = "dev"
@@ -65,7 +65,7 @@ Notes:
   Flags go before the interface name: wgsee -m wg0
   With several interfaces the dashboard asks which one; a script must name it.
   Exit status: 0 success, 1 error, 2 wrong command line.
-  Documentation: https://github.com/maksim-chmel/wgsee#readme
+  Documentation: https://github.com/see-tools/wgsee#readme
 `
 
 // options are the settings given on the command line.

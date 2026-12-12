@@ -8,9 +8,9 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/maksim-chmel/wgsee/internal/conf"
-	"github.com/maksim-chmel/wgsee/internal/peers"
-	"github.com/maksim-chmel/wgsee/internal/wg"
+	"github.com/see-tools/wgsee/internal/conf"
+	"github.com/see-tools/wgsee/internal/peers"
+	"github.com/see-tools/wgsee/internal/wg"
 )
 
 func texts(list []notice) string {

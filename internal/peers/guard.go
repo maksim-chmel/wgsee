@@ -9,7 +9,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/maksim-chmel/wgsee/internal/conf"
+	"github.com/see-tools/wgsee/internal/conf"
 )
 
 // ErrBusy means another process is changing the same config.

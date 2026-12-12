@@ -7,7 +7,7 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/maksim-chmel/wgsee/internal/wg"
+	"github.com/see-tools/wgsee/internal/wg"
 )
 
 func snapAt(at time.Time, rx, tx int64) wg.Snapshot {

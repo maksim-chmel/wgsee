@@ -4,7 +4,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/maksim-chmel/wgsee/internal/wg"
+	"github.com/see-tools/wgsee/internal/wg"
 )
 
 const (

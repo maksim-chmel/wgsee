@@ -1,9 +1,9 @@
 #!/bin/sh
 # Installs the latest wgsee release for this machine.
-#   curl -fsSL https://raw.githubusercontent.com/maksim-chmel/wgsee/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/see-tools/wgsee/main/install.sh | sh
 set -eu
 
-REPO="${WGSEE_REPO:-maksim-chmel/wgsee}"
+REPO="${WGSEE_REPO:-see-tools/wgsee}"
 BIN_DIR="${BIN_DIR:-/usr/local/bin}"
 
 # Everything is inside a function that is called on the last line: if the

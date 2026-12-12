@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/maksim-chmel/wgsee/internal/wg"
+	"github.com/see-tools/wgsee/internal/wg"
 )
 
 func TestParseArgs(t *testing.T) {

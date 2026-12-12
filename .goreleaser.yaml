@@ -19,7 +19,7 @@ nfpms:
     formats: [deb]
     file_name_template: "{{ .PackageName }}_{{ .Version }}_{{ .Arch }}"
     maintainer: maksim-chmel <maksim-chmel@users.noreply.github.com>
-    homepage: https://github.com/maksim-chmel/wgsee
+    homepage: https://github.com/see-tools/wgsee
     description: See your WireGuard server at a glance. Nothing changes unless you say so.
     license: MIT
     section: net
